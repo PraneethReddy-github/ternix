@@ -18,6 +18,13 @@ function fmtBytes(bytes: number): string {
 
 
 
+function getStatColor(pct: number): string | undefined {
+  if (pct >= 90) return '#ef4444' // Red
+  if (pct >= 75) return '#f97316' // Orange
+  if (pct >= 50) return '#eab308' // Yellow
+  return undefined
+}
+
 export function StatusBar() {
   const pane = useTabStore((s) => {
     const tab = s.tabs.find((t) => t.id === s.activeTabId)
@@ -76,6 +83,9 @@ export function StatusBar() {
     : pane?.state === 'connecting' ? 'bg-warning'
     : 'bg-danger'
 
+  const cpuColor = stats ? getStatColor(stats.cpu) : undefined
+  const memColor = stats ? getStatColor(stats.mem.percent) : undefined
+
   return (
     <div className="h-6 flex items-center justify-between px-3 bg-surface border-t border-border text-[11px] text-muted select-none">
 
@@ -99,17 +109,17 @@ export function StatusBar() {
         {pane && stats && (
           <>
             <span className="opacity-30">·</span>
-            <span className="flex items-center gap-0.5" title={`CPU ${stats.cpu.toFixed(2)}%`}>
-              <Cpu size={13} className="opacity-50" />
+            <span className="flex items-center gap-0.5" style={{ color: cpuColor }} title={`CPU ${stats.cpu.toFixed(2)}%`}>
+              <Cpu size={13} className={cn("shrink-0", cpuColor ? "opacity-90" : "opacity-50")} />
               <span>{stats.cpu.toFixed(2)}%</span>
             </span>
-            <span className="flex items-center gap-0.5" title={`Memory ${stats.mem.percent.toFixed(2)}%`}>
-              <MemoryStick size={13} className="opacity-50" />
+            <span className="flex items-center gap-0.5" style={{ color: memColor }} title={`Memory ${stats.mem.percent.toFixed(2)}%`}>
+              <MemoryStick size={13} className={cn("shrink-0", memColor ? "opacity-90" : "opacity-50")} />
               <span>{stats.mem.percent.toFixed(2)}%</span>
             </span>
             {hasNet && (
               <span className="flex items-center gap-0.5" title="Network RX / TX">
-                <Network size={13} className="opacity-50" />
+                <Network size={13} className="opacity-50 shrink-0" />
                 <span>↓{fmtBytes(rxRate)}/s</span>
                 <span className="ml-0.5">↑{fmtBytes(txRate)}/s</span>
               </span>
