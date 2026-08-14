@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Radio, ArrowDownUp, Lock, Cpu, MemoryStick, Network } from 'lucide-react'
+import { Radio, ArrowDownUp, Lock, Cpu, MemoryStick, Network, HardDrive } from 'lucide-react'
 import { useTabStore } from '@/store/useTabStore'
 import { useTransferStore } from '@/store/useTransferStore'
 import { useSettingsStore } from '@/store/useSettingsStore'
@@ -16,12 +16,16 @@ function fmtBytes(bytes: number): string {
   return bytes.toFixed(2) + ' B'
 }
 
-
-
 function getStatColor(pct: number): string | undefined {
   if (pct >= 90) return '#ef4444' // Red
   if (pct >= 75) return '#f97316' // Orange
   if (pct >= 50) return '#eab308' // Yellow
+  return undefined
+}
+
+function getDiskStatColor(pct: number): string | undefined {
+  if (pct >= 90) return '#ef4444' // Red
+  if (pct >= 75) return '#f97316' // Orange
   return undefined
 }
 
@@ -85,6 +89,8 @@ export function StatusBar() {
 
   const cpuColor = stats ? getStatColor(stats.cpu) : undefined
   const memColor = stats ? getStatColor(stats.mem.percent) : undefined
+  const rootDisk = stats?.disk?.find((d: { path: string }) => d.path === '/' || d.path === 'C:' || d.path === 'C:\\') ?? stats?.disk?.[0] ?? null
+  const diskColor = rootDisk ? getDiskStatColor(rootDisk.percent) : undefined
 
   return (
     <div className="h-6 flex items-center justify-between px-3 bg-surface border-t border-border text-[11px] text-muted select-none">
@@ -117,6 +123,12 @@ export function StatusBar() {
               <MemoryStick size={13} className={cn("shrink-0", memColor ? "opacity-90" : "opacity-50")} />
               <span>{stats.mem.percent.toFixed(2)}%</span>
             </span>
+            {rootDisk && (
+              <span className="flex items-center gap-0.5" style={{ color: diskColor }} title={`Disk (${rootDisk.path}) ${rootDisk.percent.toFixed(2)}%`}>
+                <HardDrive size={13} className={cn("shrink-0", diskColor ? "opacity-90" : "opacity-50")} />
+                <span>{rootDisk.percent.toFixed(2)}%</span>
+              </span>
+            )}
             {hasNet && (
               <span className="flex items-center gap-0.5" title="Network RX / TX">
                 <Network size={13} className="opacity-50 shrink-0" />

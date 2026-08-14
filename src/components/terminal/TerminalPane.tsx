@@ -61,7 +61,10 @@ export function TerminalPane({ tab, pane, active }: { tab: Tab; pane: Pane; acti
   useEffect(() => {
     if (!active || !tabFocused) return
     // Small timeout to ensure DOM is visible if we just switched tabs
-    const timer = setTimeout(() => ctrl.focus(), 50)
+    const timer = setTimeout(() => {
+      ctrl.fit()
+      ctrl.focus()
+    }, 50)
     return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, tabFocused])

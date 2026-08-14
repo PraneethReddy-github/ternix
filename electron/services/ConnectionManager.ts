@@ -111,6 +111,8 @@ class ConnectionManagerImpl {
   resize(tabId: string, cols: number, rows: number): void {
     const e = this.entries.get(tabId)
     if (!e) return
+    if (!cols || !rows || cols < 10 || rows < 2) return
+    if (e.cols === cols && e.rows === rows) return
     e.cols = cols
     e.rows = rows
     e.backend.resize(cols, rows)

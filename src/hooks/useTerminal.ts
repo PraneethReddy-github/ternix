@@ -67,6 +67,8 @@ export function useTerminal(pane: Pane): TerminalController {
 
   const fit = () => {
     try {
+      const el = containerRef.current
+      if (!el || el.clientWidth < 100 || el.clientHeight < 50) return
       fitAddon.current?.fit()
     } catch {
       /* container not measurable yet */
@@ -91,7 +93,6 @@ export function useTerminal(pane: Pane): TerminalController {
       scrollback: s.getNum('terminal.scrollback') || 5000,
       allowProposedApi: true,
       macOptionIsMeta: true,
-      rescaleOverlappingGlyphs: true,
       theme: toXtermTheme(theme),
       wordSeparator: s.get('terminal.wordSeparators')
     })
@@ -147,7 +148,9 @@ export function useTerminal(pane: Pane): TerminalController {
     fit()
     remeasureOnFontLoad(term, () => !isDisposed, () => {
       fit()
-      window.ternix.terminal.resize(pane.id, term.cols, term.rows)
+      if (term.cols > 10 && term.rows > 2) {
+        window.ternix.terminal.resize(pane.id, term.cols, term.rows)
+      }
     })
 
     // Copy-on-select.
@@ -296,10 +299,23 @@ export function useTerminal(pane: Pane): TerminalController {
     // Spawn the connection.
     spawnConnection()
 
+    let lastCols = 0
+    let lastRows = 0
+
     // Resize handling → fit + notify backend.
     const ro = new ResizeObserver(() => {
-      if (!isDisposed) fit()
-      if (terminal.current && !isDisposed) window.ternix.terminal.resize(pane.id, terminal.current.cols, terminal.current.rows)
+      if (isDisposed || !containerRef.current) return
+      const el = containerRef.current
+      if (el.clientWidth < 100 || el.clientHeight < 50) return
+      fit()
+      const term = terminal.current
+      if (term && term.cols > 10 && term.rows > 2) {
+        if (term.cols !== lastCols || term.rows !== lastRows) {
+          lastCols = term.cols
+          lastRows = term.rows
+          window.ternix.terminal.resize(pane.id, term.cols, term.rows)
+        }
+      }
     })
     ro.observe(containerRef.current)
 
@@ -344,7 +360,9 @@ export function useTerminal(pane: Pane): TerminalController {
     term.options.letterSpacing = Number(letterSpacing) || 0
     const resize = () => {
       fit()
-      window.ternix.terminal.resize(pane.id, term.cols, term.rows)
+      if (term.cols > 10 && term.rows > 2) {
+        window.ternix.terminal.resize(pane.id, term.cols, term.rows)
+      }
     }
     resize()
     remeasureOnFontLoad(term, () => terminal.current === term, resize)

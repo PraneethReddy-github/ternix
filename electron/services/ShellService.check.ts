@@ -26,6 +26,13 @@ assert.equal(parseWslList(Buffer.from('\ufeffUbuntu\r\n', 'utf16le'), WSL)[0].na
 assert.deepEqual(parseWslList(Buffer.from('', 'utf16le'), WSL), [])
 assert.deepEqual(parseWslList(Buffer.from('\r\n\r\n', 'utf16le'), WSL), [])
 
+// Docker desktop & internal data distros must be filtered out.
+const dockerListing = Buffer.from('Ubuntu\r\ndocker-desktop\r\ndocker-desktop-data\r\nDebian\r\n', 'utf16le')
+assert.deepEqual(
+  parseWslList(dockerListing, WSL).map((d) => d.name),
+  ['Ubuntu', 'Debian']
+)
+
 // pwsh found under both Program Files and WindowsApps is one menu entry, canonical path first.
 const deduped = dedupeShells([
   { name: 'PowerShell', shell: 'C:\\Program Files\\PowerShell\\7\\pwsh.exe' },

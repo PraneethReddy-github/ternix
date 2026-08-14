@@ -11,6 +11,41 @@ const exists = (p: string): boolean => {
   }
 }
 
+const IGNORED_UNIX_SHELLS = new Set([
+  'sh',
+  'dash',
+  'rbash',
+  'screen',
+  'tmux',
+  'git-shell',
+  'nologin',
+  'false',
+  'sync',
+  'scponly',
+  'halt',
+  'shutdown'
+])
+
+const IGNORED_WSL_PREFIXES = ['docker-desktop', 'rancher-desktop', 'podman-machine']
+
+function isIgnoredWsl(distro: string): boolean {
+  const lower = distro.toLowerCase()
+  if (lower.endsWith('-data')) return true
+  return IGNORED_WSL_PREFIXES.some((prefix) => lower.startsWith(prefix))
+}
+
+function formatShellName(name: string): string {
+  const lower = name.toLowerCase()
+  if (lower === 'bash') return 'Bash'
+  if (lower === 'zsh') return 'Zsh'
+  if (lower === 'fish') return 'Fish'
+  if (lower === 'nu' || lower === 'nushell') return 'Nushell'
+  if (lower === 'tcsh') return 'Tcsh'
+  if (lower === 'ksh') return 'Ksh'
+  if (lower === 'csh') return 'Csh'
+  return name.charAt(0).toUpperCase() + name.slice(1)
+}
+
 /**
  * Parse `wsl.exe --list --quiet` output. It is written as **UTF-16LE** — decoding the
  * buffer as utf8 puts a NUL between every character, which is why naive versions of this
@@ -21,7 +56,7 @@ export function parseWslList(raw: Buffer, wsl: string): ShellProfile[] {
     .toString('utf16le')
     .split(/\r?\n/)
     .map((l) => l.replace(/[\0\uFEFF]/g, '').trim())
-    .filter(Boolean)
+    .filter((distro) => Boolean(distro) && !isIgnoredWsl(distro))
     .map((distro) => ({ name: distro, shell: wsl, args: ['-d', distro] }))
 }
 
@@ -64,10 +99,9 @@ function windowsShells(): ShellProfile[] {
     if (exists(shell)) out.push({ name, shell, args })
   }
 
-  add('Windows PowerShell', `${sysRoot}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe`)
-  // PowerShell 7+ lives outside System32 and isn't reliably on a GUI app's PATH.
   add('PowerShell', `${pf}\\PowerShell\\7\\pwsh.exe`)
   add('PowerShell', `${local}\\Microsoft\\WindowsApps\\pwsh.exe`)
+  add('Windows PowerShell', `${sysRoot}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe`)
   add('Command Prompt', `${sysRoot}\\System32\\cmd.exe`)
   // Git Bash needs a login+interactive shell or it starts without its profile or a prompt.
   add('Git Bash', `${pf}\\Git\\bin\\bash.exe`, ['--login', '-i'])
@@ -77,8 +111,9 @@ function windowsShells(): ShellProfile[] {
 }
 
 function unixShells(): ShellProfile[] {
+  const userShell = process.env.SHELL
   const paths = new Set<string>()
-  if (process.env.SHELL) paths.add(process.env.SHELL)
+  if (userShell) paths.add(userShell)
   try {
     for (const line of readFileSync('/etc/shells', 'utf8').split('\n')) {
       const s = line.trim()
@@ -87,11 +122,16 @@ function unixShells(): ShellProfile[] {
   } catch {
     /* not every system ships /etc/shells */
   }
-  for (const s of ['/bin/bash', '/bin/zsh', '/bin/fish', '/usr/bin/fish', '/bin/sh']) paths.add(s)
-  // $SHELL was added first, so the user's own shell heads the menu (and wins its label
-  // during dedupe). Symlinks are deliberately left unresolved: rbash and sh *are* bash
-  // reached under another name, and realpath would fold three shells into one.
-  return [...paths].filter(exists).map((shell) => ({ name: basename(shell), shell }))
+  for (const s of ['/bin/bash', '/usr/bin/bash', '/bin/zsh', '/usr/bin/zsh', '/bin/fish', '/usr/bin/fish']) paths.add(s)
+
+  return [...paths]
+    .filter(exists)
+    .filter((shellPath) => {
+      if (userShell && shellPath === userShell) return true
+      const bName = basename(shellPath).toLowerCase()
+      return !IGNORED_UNIX_SHELLS.has(bName)
+    })
+    .map((shell) => ({ name: formatShellName(basename(shell)), shell }))
 }
 
 /** Probed once — this shells out to wsl.exe, and installed shells don't change mid-session. */
