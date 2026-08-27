@@ -70,14 +70,22 @@ const api: TernixApi = {
     pause: (id) => invoke('sftp:pause', id),
     resume: (id) => invoke('sftp:resume', id),
     cancel: (id) => invoke('sftp:cancel', id),
-    onProgress: (cb) => subscribe('sftp:progress', cb)
+    onProgress: (cb) => subscribe('sftp:progress', cb),
+    diskSpace: (tabId, p) => invoke('sftp:diskSpace', tabId, p),
+    readFile: (tabId, p) => invoke('sftp:readFile', tabId, p),
+    downloadTemp: (tabId, p) => invoke('sftp:downloadTemp', tabId, p),
+    startEdit: (tabId, p) => invoke('sftp:startEdit', tabId, p),
+    stopEdit: (editId) => invoke('sftp:stopEdit', editId),
+    listEdits: () => invoke('sftp:listEdits'),
+    onEdits: (cb) => subscribe('sftp:edits', cb)
   },
   localfs: {
     listDir: (p) => invoke('localfs:listDir', p),
     home: () => invoke('localfs:home'),
     mkdir: (p) => invoke('localfs:mkdir', p),
     delete: (p, isDir) => invoke('localfs:delete', p, isDir),
-    rename: (o, n) => invoke('localfs:rename', o, n)
+    rename: (o, n) => invoke('localfs:rename', o, n),
+    diskSpace: (p) => invoke('localfs:diskSpace', p)
   },
   keys: {
     list: () => invoke('keys:list'),

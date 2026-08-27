@@ -31,6 +31,9 @@ export function FileTransferSettings() {
         </Row>
         <Row label="Max concurrent transfers"><NumberSetting k="transfer.maxConcurrent" min={1} max={10} /></Row>
         <Row label="Preserve timestamps"><ToggleSetting k="transfer.preserveTimestamps" /></Row>
+        <Row label="Preserve permissions" hint="Carries the executable bit. Ignored on Windows.">
+          <ToggleSetting k="transfer.preserveMode" />
+        </Row>
       </Section>
       <Section title="Recording">
         <Row label="Auto-record all sessions"><ToggleSetting k="recording.autoRecord" /></Row>

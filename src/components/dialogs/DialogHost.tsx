@@ -9,6 +9,7 @@ import { ExportImportDialog } from './ExportImportDialog'
 import { ConnectionLogDialog } from './ConnectionLogDialog'
 import { PromptDialog } from './PromptDialog'
 import { UnlockVaultDialog } from './UnlockVaultDialog'
+import { TransferConflictDialog } from './TransferConflictDialog'
 
 export function DialogHost() {
   const dialogs = useUiStore((s) => s.dialogs)
@@ -46,6 +47,16 @@ export function DialogHost() {
             return <PromptDialog key={key} {...dialog} onClose={onClose} />
           case 'unlockVault':
             return <UnlockVaultDialog key={key} onResolve={dialog.onResolve} onClose={onClose} />
+          case 'transferConflict':
+            return (
+              <TransferConflictDialog
+                key={key}
+                name={dialog.name}
+                remaining={dialog.remaining}
+                onResolve={dialog.onResolve}
+                onClose={onClose}
+              />
+            )
           default:
             return null
         }

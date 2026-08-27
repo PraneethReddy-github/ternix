@@ -41,6 +41,7 @@ export const SETTING_DEFAULTS: SettingsMap = {
   'transfer.conflict': 'prompt',
   'transfer.maxConcurrent': '3',
   'transfer.preserveTimestamps': 'true',
+  'transfer.preserveMode': 'true',
   'updates.autoCheck': 'true',
   'updates.channel': 'stable',
   'advanced.hardwareAcceleration': 'true',

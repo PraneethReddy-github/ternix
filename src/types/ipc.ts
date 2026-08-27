@@ -16,6 +16,9 @@ import type {
   SpawnResult,
   SftpEntry,
   TransferProgress,
+  RemoteFileContent,
+  RemoteEdit,
+  DiskSpace,
   MobileStatus,
   CloudflaredStatus,
   VaultStatus,
@@ -91,6 +94,17 @@ export interface TernixApi {
     resume(transferId: string): Promise<void>
     cancel(transferId: string): Promise<void>
     onProgress(cb: (p: TransferProgress) => void): () => void
+    /** Free space where `remotePath` lives, or null if the server does not report it. */
+    diskSpace(tabId: string, remotePath: string): Promise<DiskSpace | null>
+    /** Read a remote file into memory for the viewer, capped at the preview limit. */
+    readFile(tabId: string, remotePath: string): Promise<RemoteFileContent>
+    /** Copy a remote file to a scratch dir and return the local path, for opening externally. */
+    downloadTemp(tabId: string, remotePath: string): Promise<string>
+    /** Open a remote file in the OS editor; every save is pushed back to the server. */
+    startEdit(tabId: string, remotePath: string): Promise<RemoteEdit>
+    stopEdit(editId: string): Promise<void>
+    listEdits(): Promise<RemoteEdit[]>
+    onEdits(cb: (edits: RemoteEdit[]) => void): () => void
   }
   localfs: {
     listDir(localPath: string): Promise<SftpEntry[]>
@@ -98,6 +112,8 @@ export interface TernixApi {
     mkdir(localPath: string): Promise<void>
     delete(localPath: string, isDir: boolean): Promise<void>
     rename(oldPath: string, newPath: string): Promise<void>
+    /** Free space on the volume holding `localPath`, or null if it cannot be read. */
+    diskSpace(localPath: string): Promise<DiskSpace | null>
   }
   keys: {
     list(): Promise<SshKey[]>

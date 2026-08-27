@@ -1,8 +1,8 @@
 import { handle } from './util'
 import { homedir, userInfo } from 'node:os'
-import { readdirSync, mkdirSync, rmSync, renameSync, lstatSync } from 'node:fs'
+import { readdirSync, mkdirSync, rmSync, renameSync, lstatSync, statfsSync } from 'node:fs'
 import { join, resolve as resolvePath } from 'node:path'
-import type { SftpEntry } from '@shared/index'
+import type { DiskSpace, RemoteEdit, RemoteFileContent, SftpEntry } from '@shared/index'
 import { SftpService } from '../services/SftpService'
 import { ConnectionManager } from '../services/ConnectionManager'
 
@@ -53,6 +53,19 @@ function listLocal(dir: string): SftpEntry[] {
   return out
 }
 
+/** Free/total bytes of the volume holding `dir`, or null where the platform will not say. */
+function localDiskSpace(dir: string): DiskSpace | null {
+  try {
+    const st = statfsSync(resolvePath(dir))
+    const unit = Number(st.bsize) || 0
+    const total = Number(st.blocks) * unit
+    const free = Number(st.bavail) * unit
+    return total > 0 ? { free, total } : null
+  } catch {
+    return null
+  }
+}
+
 export function registerSftpHandlers(): void {
   // Remote (SFTP)
   handle<void>('sftp:open', (tabId: string) => SftpService.open(tabId))
@@ -69,6 +82,12 @@ export function registerSftpHandlers(): void {
   handle<void>('sftp:pause', (id: string) => SftpService.pause(id))
   handle<void>('sftp:resume', (id: string) => SftpService.resume(id))
   handle<void>('sftp:cancel', (id: string) => SftpService.cancel(id))
+  handle<DiskSpace | null>('sftp:diskSpace', (tabId: string, p: string) => SftpService.diskSpace(tabId, p))
+  handle<RemoteFileContent>('sftp:readFile', (tabId: string, p: string) => SftpService.readFile(tabId, p))
+  handle<string>('sftp:downloadTemp', (tabId: string, p: string) => SftpService.downloadTemp(tabId, p))
+  handle<RemoteEdit>('sftp:startEdit', (tabId: string, p: string) => SftpService.startEdit(tabId, p))
+  handle<void>('sftp:stopEdit', (editId: string) => SftpService.stopEdit(editId))
+  handle<RemoteEdit[]>('sftp:listEdits', () => SftpService.listEdits())
 
   // Local filesystem (left pane)
   handle<SftpEntry[]>('localfs:listDir', (p: string) => listLocal(p || homedir()))
@@ -76,4 +95,5 @@ export function registerSftpHandlers(): void {
   handle<void>('localfs:mkdir', (p: string) => void mkdirSync(p, { recursive: true }))
   handle<void>('localfs:delete', (p: string, isDir: boolean) => rmSync(p, { recursive: isDir, force: true }))
   handle<void>('localfs:rename', (o: string, n: string) => renameSync(o, n))
+  handle<DiskSpace | null>('localfs:diskSpace', (p: string) => localDiskSpace(p || homedir()))
 }

@@ -45,11 +45,17 @@
   },
   "deb": {
     "depends": [
+      "libgtk-3-0",
       "libnotify4",
-      "libxtst6",
       "libnss3",
       "libxss1",
-      "libsecret-1-0"
+      "libxtst6",
+      "libsecret-1-0",
+      "libatspi2.0-0",
+      "libgbm1",
+      "libasound2",
+      "libcups2",
+      "xdg-utils"
     ],
     "recommends": [
       "guacd"

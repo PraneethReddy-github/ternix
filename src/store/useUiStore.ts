@@ -3,6 +3,9 @@ import { persist } from 'zustand/middleware'
 import type { ActivityView } from '@shared/ui'
 import type { Session } from '@shared/index'
 
+/** What to do with a destination file that already exists. */
+export type ConflictAction = 'overwrite' | 'rename' | 'skip' | 'cancel'
+
 export type DialogKind =
   | { kind: 'newSession'; session?: Session; groupId?: number | null; duplicate?: boolean }
   | { kind: 'keyVault' }
@@ -14,6 +17,13 @@ export type DialogKind =
   | { kind: 'confirm'; title: string; message: string; danger?: boolean; onConfirm: () => void; onCancel?: () => void }
   | { kind: 'prompt'; title: string; label?: string; defaultValue?: string; password?: boolean; onSubmit: (val: string) => void }
   | { kind: 'unlockVault'; onResolve: (ok: boolean) => void }
+  | {
+      kind: 'transferConflict'
+      name: string
+      /** Files still queued behind this one, for the "apply to the rest" offer. */
+      remaining: number
+      onResolve: (action: ConflictAction, applyToAll: boolean) => void
+    }
 
 /** A queued dialog plus a stable id, so chained dialogs get fresh component state. */
 export type OpenDialog = DialogKind & { _id: number }

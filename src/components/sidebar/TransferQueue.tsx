@@ -1,4 +1,4 @@
-import { Pause, Play, X, Trash2, ArrowUp, ArrowDown } from 'lucide-react'
+import { Pause, Play, X, Trash2, ArrowUp, ArrowDown, Folder } from 'lucide-react'
 import { useTransferStore } from '@/store/useTransferStore'
 import { formatBytes, formatSpeed } from '@/utils/formatBytes'
 import { formatEta } from '@/utils/formatDuration'
@@ -16,11 +16,18 @@ function TransferRow({ id }: { id: string }) {
 
   const pct = t.total > 0 ? Math.min(100, (t.transferred / t.total) * 100) : 0
   const done = ['done', 'cancelled', 'error'].includes(t.status)
+  const folder = t.folder
   return (
     <div className="rounded-input border border-border p-2">
       <div className="flex items-center gap-2">
-        {t.direction === 'upload' ? <ArrowUp size={12} className="text-accent" /> : <ArrowDown size={12} className="text-success" />}
-        <span className="text-[12px] text-text truncate flex-1">{t.filename}</span>
+        {folder ? (
+          <Folder size={12} className={t.direction === 'upload' ? 'text-accent' : 'text-success'} />
+        ) : t.direction === 'upload' ? (
+          <ArrowUp size={12} className="text-accent" />
+        ) : (
+          <ArrowDown size={12} className="text-success" />
+        )}
+        <span className="text-[12px] text-text truncate flex-1" title={folder ? t.remotePath : t.filename}>{t.filename}</span>
         {!done && t.status === 'active' && (
           <button className="text-muted hover:text-text" title="Pause" onClick={() => window.ternix.sftp.pause(t.transferId)}>
             <Pause size={12} />
@@ -47,6 +54,16 @@ function TransferRow({ id }: { id: string }) {
         <span>{formatBytes(t.transferred)} / {formatBytes(t.total)}</span>
         {t.status === 'active' ? <span>{formatSpeed(t.bytesPerSecond)} · {formatEta(t.etaSeconds)}</span> : <span className="capitalize">{t.status}</span>}
       </div>
+      {/* A folder is one row: the per-file detail lives here rather than in a row each. */}
+      {folder && (
+        <div className="flex justify-between gap-2 text-[10px] text-muted opacity-70 mt-0.5">
+          <span>
+            {folder.done}/{folder.files} files
+            {folder.failed > 0 && <span className="text-danger"> · {folder.failed} failed</span>}
+          </span>
+          {!done && folder.current && <span className="truncate max-w-[55%]" title={folder.current}>{folder.current}</span>}
+        </div>
+      )}
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { SftpEntry } from '@shared/index'
 import { useSftpStore } from '@/store/useSftpStore'
 
@@ -102,7 +102,13 @@ export function usePane(side: Side, tabId: string | null) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [side, tabId, retryCount])
 
-  const visible = showHidden ? entries : entries.filter((e) => !e.name.startsWith('.'))
+  // Memoised: `entries.filter(...)` built a new array on every render, so anything keying an
+  // effect or a useMemo off `pane.entries` re-ran forever — the pane footer's free-space
+  // lookup set state, which re-rendered, which produced a new array, which looked up again.
+  const visible = useMemo(
+    () => (showHidden ? entries : entries.filter((e) => !e.name.startsWith('.'))),
+    [entries, showHidden]
+  )
   const refresh = () => list(path)
   const retry = () => {
     setError(null)
@@ -135,5 +141,5 @@ export function usePane(side: Side, tabId: string | null) {
     }
   }
 
-  return { path, entries: visible, loading, error, showHidden, setShowHidden, list, refresh, up, retry }
+  return { tabId, path, entries: visible, loading, error, showHidden, setShowHidden, list, refresh, up, retry }
 }

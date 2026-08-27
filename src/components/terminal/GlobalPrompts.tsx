@@ -316,7 +316,7 @@ function CredentialPicker({
                     onClick={() => setSelectedKeyId(k.id)}
                     className={cn(
                       'w-full flex items-center gap-2.5 rounded-input border p-2 text-left transition-colors',
-                      selectedKeyId === k.id ? 'border-accent bg-accent/8' : 'border-border hover:border-muted'
+                      selectedKeyId === k.id ? 'border-accent bg-accent/10' : 'border-border hover:border-muted'
                     )}
                   >
                     <KeyRound size={14} className={selectedKeyId === k.id ? 'text-accent' : 'text-muted'} />

@@ -1,11 +1,11 @@
-import { Power, FolderUp, Plug, Circle, Radio, SplitSquareHorizontal, SplitSquareVertical } from 'lucide-react'
+import { Power, FolderUp, Plug, Circle, Radio, Search, SplitSquareHorizontal, SplitSquareVertical } from 'lucide-react'
 import type { Pane, Tab } from '@shared/ui'
 import { useTabStore } from '@/store/useTabStore'
 import { useUiStore } from '@/store/useUiStore'
 import { ProtocolIcon } from '@/components/sidebar/ProtocolIcon'
 import { cn } from '@/utils/cn'
 
-export function TerminalToolbar({ tab, pane }: { tab: Tab; pane: Pane }) {
+export function TerminalToolbar({ tab, pane, onFind }: { tab: Tab; pane: Pane; onFind: () => void }) {
   const toggleSftp = useUiStore((s) => s.toggleSftp)
   const setView = useUiStore((s) => s.setView)
   const splitPane = useTabStore((s) => s.splitPane)
@@ -51,6 +51,9 @@ export function TerminalToolbar({ tab, pane }: { tab: Tab; pane: Pane }) {
       )}
       <ToolBtn title={pane.recording ? 'Stop recording' : 'Record session'} onClick={toggleRecord}>
         <Circle size={14} className={cn(pane.recording && 'fill-danger text-danger tx-pulse')} />
+      </ToolBtn>
+      <ToolBtn title="Find in terminal (Ctrl+F)" onClick={onFind}>
+        <Search size={14} />
       </ToolBtn>
       <ToolBtn title="Toggle broadcast" active={tab.broadcast} onClick={() => toggleBroadcast(tab.id)}>
         <Radio size={14} />

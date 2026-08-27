@@ -139,6 +139,10 @@ A **changed** host key always raises a warning dialog showing both the stored an
 - Toggle hidden files, editable path bar, up/refresh
 - **Multi-select** with `Ctrl`/`Cmd`-click, `Shift`-click ranges, and `Ctrl+A`
 - **Drag and drop** between panes — *and* from your desktop / Explorer / Finder straight onto the remote pane to upload
+- **Pipelined transfers** — SFTP sends one request and waits for the reply, so a plain stream tops out at one chunk per round trip (~1.7 MB/s at 150 ms, whatever your bandwidth). Ternix keeps 64 requests in flight, up to the 2 MiB SSH channel window, and gives each concurrent file its own channel
+- **View a remote file without downloading it** — text, code and images render in place; anything else opens in the program this machine already uses, from a temp copy rather than your local folder
+- **Edit on the server** — the file opens in your usual editor and every save is pushed straight back
+- **Filter any folder** and drive both panes from the keyboard (arrows, Enter, Backspace, Delete, F2, Ctrl+F)
 - Dropping a **folder** uploads it recursively
 - Double-click a remote file to download and open it locally
 - Visual **`chmod` editor** — a 3×3 permission grid tied to a live octal field
@@ -148,6 +152,8 @@ A **changed** host key always raises a warning dialog showing both the stored an
 
 - Live **progress, speed, and ETA** per file
 - **Pause**, **resume**, and **cancel any individual file** — cancelling one file in a 30-file folder transfer lets the other 29 finish
+- A **folder is one row** in the queue, with its own aggregate progress, rate and ETA — not one row per file
+- Live **transfer rate over a moving window**, so the number tracks the link instead of settling into a lifetime average
 - Cancelling removes the partially-written file (local for downloads, remote for uploads) so a half-file is never mistaken for a real one
 - Configurable **parallelism** (`transfer.maxConcurrent`, default 3), applied across an entire folder tree rather than per-directory
 - Optional **timestamp preservation**
@@ -308,7 +314,10 @@ ternix/
 │   ├── ipc/                     # 20 IPC namespaces, {ok,data}/{ok,error} envelope
 │   └── services/
 │       ├── SshService.ts        # SSH2 client: jump chains, host-key pinning, MFA
-│       ├── SftpService.ts       # SFTP ops + chunked transfers, pause/cancel
+│       ├── SftpService.ts       # SFTP ops, transfers, remote view/edit, free space
+│       ├── sftpTransfer.ts      # Pipelined copy engine (N requests in flight)
+│       ├── transferGroup.ts     # A folder transfer as one aggregate queue row
+│       ├── transferSlots.ts     # Concurrency gate; a slot also picks the SFTP channel
 │       ├── TelnetService.ts     # Telnet with IAC option negotiation
 │       ├── SerialService.ts     # serialport (lazy-loaded)
 │       ├── PtyService.ts        # Local PTY (node-pty)
@@ -427,6 +436,10 @@ Ternix has no test framework. Instead, non-trivial pure logic keeps a **runnable
 node --experimental-strip-types electron/db/snippetScope.check.ts
 node --experimental-strip-types electron/services/sftpOwner.check.ts
 node --experimental-strip-types electron/services/transferOutcome.check.ts
+node --experimental-strip-types electron/services/transferRate.check.ts
+node --experimental-strip-types electron/services/sftpTransfer.check.ts
+node --experimental-strip-types electron/services/transferGroup.check.ts
+node --experimental-strip-types electron/services/transferSlots.check.ts
 node --experimental-strip-types electron/services/vaultKeyPlan.check.ts
 node --experimental-strip-types electron/services/mobileGate.check.ts
 node --experimental-strip-types electron/services/pairingGate.check.ts
@@ -436,6 +449,8 @@ node --experimental-strip-types electron/services/mobilePairBoot.check.ts
 node --experimental-strip-types electron/services/mobileTouchScroll.check.ts
 node --experimental-strip-types src/utils/blendHex.check.ts
 node --experimental-strip-types src/utils/sftpSort.check.ts
+node --experimental-strip-types src/utils/sftpDrag.check.ts
+node --experimental-strip-types src/utils/filePreview.check.ts
 node --experimental-strip-types src/utils/statsTarget.check.ts
 ```
 

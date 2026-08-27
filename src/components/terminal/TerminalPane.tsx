@@ -141,7 +141,7 @@ export function TerminalPane({ tab, pane, active }: { tab: Tab; pane: Pane; acti
         ctrl.focus()
       }}
     >
-      {showToolbar && <TerminalToolbar tab={tab} pane={pane} />}
+      {showToolbar && <TerminalToolbar tab={tab} pane={pane} onFind={() => setSearchOpen(true)} />}
       <div
         className="relative flex-1 min-h-0 bg-bg"
         onContextMenu={onContext}

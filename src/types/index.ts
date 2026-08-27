@@ -285,6 +285,40 @@ export interface TransferProgress {
   etaSeconds: number
   status: 'pending' | 'active' | 'paused' | 'done' | 'error' | 'cancelled'
   error?: string
+  /**
+   * Set when this row stands for a whole folder rather than a single file. A folder is one
+   * row with one aggregate rate and ETA — a tree used to queue a row per file.
+   */
+  folder?: { files: number; done: number; failed: number; current: string }
+}
+
+/** Up to `MAX_PREVIEW_BYTES` of a remote file, for the in-app viewer. */
+export interface RemoteFileContent {
+  base64: string
+  /** The file's real size, which may be larger than what was returned. */
+  size: number
+  truncated: boolean
+}
+
+/**
+ * A remote file opened for editing: a temp copy is handed to the OS editor and pushed back
+ * to the server on every save.
+ */
+export interface RemoteEdit {
+  editId: string
+  tabId: string
+  remotePath: string
+  localPath: string
+  name: string
+  status: 'watching' | 'uploading' | 'saved' | 'error'
+  savedAt: number | null
+  error?: string
+}
+
+/** Free and total bytes of a filesystem, for the file-manager footers. */
+export interface DiskSpace {
+  free: number
+  total: number
 }
 
 // ---- IPC envelope ----

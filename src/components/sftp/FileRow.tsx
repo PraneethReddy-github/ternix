@@ -16,14 +16,20 @@ function iconFor(entry: SftpEntry) {
 
 export function FileRow({
   entry,
+  index,
   selected,
+  cursor,
   onOpen,
   onSelect,
   onContext,
   onDragStart
 }: {
   entry: SftpEntry
+  /** Position in the visible list, so the keyboard cursor can scroll itself into view. */
+  index: number
   selected: boolean
+  /** The row the keyboard is on. Distinct from selection — Shift+Arrow moves one, not both. */
+  cursor: boolean
   onOpen: () => void
   onSelect: (e: React.MouseEvent) => void
   onContext: (e: React.MouseEvent) => void
@@ -32,6 +38,7 @@ export function FileRow({
   return (
     <tr
       draggable
+      data-row={index}
       onDragStart={onDragStart}
       onClick={onSelect}
       onDoubleClick={onOpen}
@@ -40,7 +47,8 @@ export function FileRow({
         'cursor-pointer select-none',
         selected
           ? 'bg-accent/30 shadow-[inset_2px_0_0_var(--tx-accent)] hover:bg-accent/40'
-          : 'hover:bg-surface-2'
+          : 'hover:bg-surface-2',
+        cursor && !selected && 'bg-surface-2'
       )}
     >
       <td className="py-1 pl-2 flex items-center gap-2 truncate">
