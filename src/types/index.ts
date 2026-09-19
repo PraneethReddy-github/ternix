@@ -196,11 +196,15 @@ export interface SpawnOptions {
   localShell?: { shell?: string; args?: string[]; cwd?: string }
 }
 
+/** Why a spawn failed: the host may come back, a refused login won't, a cancelled prompt was the user's call. */
+export type SpawnFailure = 'unreachable' | 'refused' | 'cancelled'
+
 export interface SpawnResult {
   tabId: string
   protocol: Protocol
   ok: boolean
   error?: string
+  failure?: SpawnFailure
   banner?: string
 }
 

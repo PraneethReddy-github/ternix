@@ -115,7 +115,7 @@ export function GlobalPrompts() {
           title={kbi.name || 'Authentication required'}
           width={440}
           onClose={() => {
-            window.ternix.terminal.respondKbInteractive(kbi.tabId, kbi.prompts.map(() => ''))
+            window.ternix.terminal.respondKbInteractive(kbi.tabId, kbi.prompts.map(() => ''), true)
             setKbi(null)
           }}
           footer={

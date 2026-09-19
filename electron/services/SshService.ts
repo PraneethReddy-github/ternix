@@ -4,6 +4,7 @@ import type { Session, CredentialResponse } from '@shared/index'
 import { ConnectionManager, type TerminalBackend } from './ConnectionManager'
 import { sessionsRepo, keysRepo, knownHostsRepo, settingsRepo } from '../db/repo'
 import { Bus } from './bus'
+import { spawnError } from './spawnFailure'
 
 interface PendingHostKey {
   resolve: (ok: boolean) => void
@@ -38,6 +39,8 @@ class SshServiceImpl {
   private pendingCredentials = new Map<string, PendingCredentials>()
   /** Tabs currently connecting with no window behind them. Cleared once the chain settles. */
   private unattended = new Set<string>()
+  /** Tabs whose user turned down a host key or a login question in the current attempt. */
+  private declined = new Set<string>()
 
   /** Renderer → main response for a host-key prompt. */
   respondHostKey(tabId: string, decision: 'accept' | 'always' | 'reject'): void {
@@ -45,6 +48,7 @@ class SshServiceImpl {
     if (!p) return
     this.pendingHostKey.delete(tabId)
     if (decision === 'reject') {
+      this.declined.add(tabId)
       p.resolve(false)
       return
     }
@@ -54,10 +58,12 @@ class SshServiceImpl {
     p.resolve(true)
   }
 
-  respondKbi(tabId: string, responses: string[]): void {
+  /** `cancelled` = the user dismissed the prompt; the empty answers then fail the login. */
+  respondKbi(tabId: string, responses: string[], cancelled = false): void {
     const p = this.pendingKbi.get(tabId)
     if (!p) return
     this.pendingKbi.delete(tabId)
+    if (cancelled) this.declined.add(tabId)
     p.finish(responses)
   }
 
@@ -110,7 +116,7 @@ class SshServiceImpl {
       })
 
       if (response.type === 'cancel') {
-        throw new Error('Connection cancelled by user.')
+        throw spawnError('Connection cancelled by user.', 'cancelled')
       }
 
       if (response.type === 'password') {
@@ -126,8 +132,15 @@ class SshServiceImpl {
     // ────────────────────────────────────────────────────────────────────────
 
     let client: Client
+    this.pendingHostKey.delete(tabId)
+    this.pendingKbi.delete(tabId)
+    this.declined.delete(tabId)
     try {
       client = await this.connectChain(tabId, session, onetimePassword, onetimeKeyId)
+    } catch (err) {
+      // Turning down a host key or a login question is an answer, not a failure to retry.
+      if (this.declined.delete(tabId)) throw spawnError((err as Error).message, 'cancelled')
+      throw err
     } finally {
       // Only the connect leg can raise a prompt; past it the flag would just go stale.
       this.unattended.delete(tabId)
@@ -143,22 +156,46 @@ class SshServiceImpl {
         },
         (err, ch) => (err ? reject(err) : resolve(ch))
       )
+    }).catch((err) => {
+      client.end() // logged in but no shell: don't leave the login open
+      throw err
     })
 
     channel.on('data', (d: Buffer) => ConnectionManager.pushData(tabId, d.toString('utf8')))
     channel.stderr.on('data', (d: Buffer) => ConnectionManager.pushData(tabId, d.toString('utf8')))
-    // A transport error before the channel closes means the link dropped; a bare close
-    // means the remote shell exited (Ctrl+D, `exit`, server hangup).
     let transportError = false
+    let transportClosed = false
+    let closedByUs = false
+    let ended = false
+    let exitCode: number | null = null
+    let exitSignal: string | null = null
+    channel.on('exit', (code: number | null, signal?: string) => {
+      exitCode = code
+      exitSignal = signal ?? null
+    })
     channel.on('close', () => {
-      ConnectionManager.pushExit(tabId, 0, transportError ? 'connection lost' : 'session ended', !transportError)
+      ended = true
+      const clean = closedByUs || (!transportError && !exitSignal && (exitCode !== null || !transportClosed))
+      const reason = closedByUs
+        ? 'closed'
+        : transportError
+          ? 'connection lost'
+          : exitSignal
+            ? `session killed (${exitSignal})`
+            : clean
+              ? 'session ended'
+              : 'connection closed by remote host'
+      ConnectionManager.pushExit(tabId, exitCode ?? 0, reason, clean)
       client.end()
     })
     client.on('error', (err) => {
       transportError = true
-      ConnectionManager.pushStatus(tabId, 'error', err.message)
+      if (!ended) ConnectionManager.pushStatus(tabId, 'error', err.message)
     })
-    client.on('close', () => ConnectionManager.pushStatus(tabId, 'disconnected'))
+    client.on('close', () => {
+      transportClosed = true
+      if (!ended) ConnectionManager.pushStatus(tabId, 'disconnected')
+    })
 
     const backend: SshHandle = {
       protocol: 'ssh',
@@ -173,6 +210,7 @@ class SshServiceImpl {
         }
       },
       kill: () => {
+        closedByUs = true
         try {
           channel.close()
         } catch {
@@ -198,14 +236,21 @@ class SshServiceImpl {
   private async connectChain(tabId: string, session: Session, onetimePassword?: string | null, onetimeKeyId?: number | null): Promise<Client> {
     if (session.jump_host_id) {
       const jump = sessionsRepo.get(session.jump_host_id)
-      if (!jump) throw new Error('Jump host session not found')
+      if (!jump) throw spawnError('Jump host session not found', 'refused')
       const jumpClient = await this.connectChain(tabId, jump)
-      const stream = await new Promise<NodeJS.ReadWriteStream>((resolve, reject) => {
-        jumpClient.forwardOut('127.0.0.1', 0, session.host!, session.port ?? 22, (err, ch) =>
-          err ? reject(err) : resolve(ch as unknown as NodeJS.ReadWriteStream)
-        )
-      })
-      return this.connectOne(tabId, session, { sock: stream as any }, onetimePassword, onetimeKeyId)
+      try {
+        const stream = await new Promise<NodeJS.ReadWriteStream>((resolve, reject) => {
+          jumpClient.forwardOut('127.0.0.1', 0, session.host!, session.port ?? 22, (err, ch) =>
+            err ? reject(err) : resolve(ch as unknown as NodeJS.ReadWriteStream)
+          )
+        })
+        const client = await this.connectOne(tabId, session, { sock: stream as any }, onetimePassword, onetimeKeyId)
+        client.once('close', () => jumpClient.end())
+        return client
+      } catch (err) {
+        jumpClient.end()
+        throw err
+      }
     }
     return this.connectOne(tabId, session, {}, onetimePassword, onetimeKeyId)
   }
@@ -257,7 +302,7 @@ class SshServiceImpl {
           finish([])
           finishConnect(() => {
             client.end()
-            reject(new Error('This server asks a login question that can only be answered on the desktop — open the session there once.'))
+            reject(spawnError('This server asks a login question that can only be answered on the desktop — open the session there once.', 'refused'))
           })
           return
         }
@@ -272,6 +317,7 @@ class SshServiceImpl {
 
       client.on('ready', () => finishConnect(() => resolve(client)))
       client.on('error', (err) => finishConnect(() => reject(err)))
+      client.on('close', () => finishConnect(() => reject(new Error('Connection closed before login completed'))))
 
       client.connect(config)
     })
@@ -308,7 +354,7 @@ class SshServiceImpl {
         const keyId = onetimeKeyId ?? session.ssh_key_id
         if (keyId) {
           const pem = keysRepo.getPrivate(keyId)
-          if (!pem) throw new Error('Private key not found in vault')
+          if (!pem) throw spawnError('Private key not found in vault', 'refused')
           cfg.privateKey = pem
           if (secrets.passphrase) cfg.passphrase = secrets.passphrase
         }

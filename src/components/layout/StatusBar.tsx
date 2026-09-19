@@ -84,7 +84,7 @@ export function StatusBar() {
 
   const stateColor =
     pane?.state === 'connected' ? 'bg-success'
-    : pane?.state === 'connecting' ? 'bg-warning'
+    : pane?.state === 'connecting' || pane?.state === 'reconnecting' || pane?.state === 'rebooting' ? 'bg-warning'
     : 'bg-danger'
 
   const cpuColor = stats ? getStatColor(stats.cpu) : undefined

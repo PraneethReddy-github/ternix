@@ -43,10 +43,11 @@ const api: TernixApi = {
     onHostKeyPrompt: (cb) => subscribe('terminal:hostkey', cb),
     respondHostKey: (tabId, decision) => ipcRenderer.send('terminal:hostkey:respond', tabId, decision),
     onKbInteractive: (cb) => subscribe('terminal:kbi', cb),
-    respondKbInteractive: (tabId, responses) => ipcRenderer.send('terminal:kbi:respond', tabId, responses),
+    respondKbInteractive: (tabId, responses, cancelled) => ipcRenderer.send('terminal:kbi:respond', tabId, responses, cancelled),
     onNeedsCredentials: (cb) => subscribe('terminal:needs-credentials', cb),
     respondCredentials: (tabId, response) => ipcRenderer.send('terminal:credentials-respond', tabId, response),
-    latency: (tabId) => invoke('terminal:latency', tabId)
+    latency: (tabId) => invoke('terminal:latency', tabId),
+    probe: (sessionId) => invoke('terminal:probe', sessionId)
   },
   remote: {
     openVnc: (tabId, sessionId) => invoke('remote:vnc:open', tabId, sessionId),

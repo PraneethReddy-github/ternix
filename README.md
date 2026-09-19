@@ -66,7 +66,7 @@ It ships as a native app for Linux (AppImage/deb) and Windows (NSIS installer/po
 - Tabs: drag to reorder, middle-click to close, rename, `Ctrl+1`…`Ctrl+9` to jump
 - Tab context menu: duplicate tab (opens next to the original), rename, split right/down, move to group / new window, close tab / others / to the right
 - **Restore last session** on startup, or open a blank tab, or open the session picker
-- **Auto-reconnect** with configurable retries and delay; `Ctrl+R` to reconnect a dropped pane manually
+- **Auto-reconnect** — a session that drops (server reboot, Wi-Fi, power cut) keeps its tab, shows a live status line in the terminal and logs back in once the server answers again; on by default, gives up after a configurable time. `Ctrl+C` stops waiting, `Ctrl+R` reconnects a dropped pane manually
 - The active pane is outlined when a tab holds more than one
 
 ### ⌨️ Command Palette & Keybindings
@@ -242,9 +242,8 @@ Exporting a backup *with private keys* requires the master password, when one is
 | General | `general.startupBehavior` | `blank` (blank / reopen / picker) |
 | General | `general.newTabProtocol` | `local` |
 | General | `general.confirmCloseActive` | `true` |
-| General | `general.autoReconnect` | `false` |
-| General | `general.autoReconnectRetries` | `3` |
-| General | `general.autoReconnectDelay` | `3` |
+| General | `general.autoReconnect` | `true` |
+| General | `general.autoReconnectMinutes` | `10` |
 | Terminal | `terminal.scrollback` | `5000` |
 | Terminal | `terminal.bell` | `none` (none / visual / audio) |
 | Terminal | `terminal.wordSeparators` | `` ()[]{}'"` `` |

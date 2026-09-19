@@ -66,10 +66,11 @@ export interface TernixApi {
     onHostKeyPrompt(cb: (p: HostKeyPrompt) => void): () => void
     respondHostKey(tabId: string, decision: HostKeyDecision): void
     onKbInteractive(cb: (p: KeyboardInteractivePrompt) => void): () => void
-    respondKbInteractive(tabId: string, responses: string[]): void
+    respondKbInteractive(tabId: string, responses: string[], cancelled?: boolean): void
     onNeedsCredentials(cb: (req: CredentialRequest) => void): () => void
     respondCredentials(tabId: string, response: CredentialResponse): void
     latency(tabId: string): Promise<number | null>
+    probe(sessionId: number): Promise<boolean | null>
   }
   remote: {
     openVnc(tabId: string, sessionId: number): Promise<VncOpenResult>

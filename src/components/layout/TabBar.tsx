@@ -323,7 +323,7 @@ function TabItem({
   onDragEnd: (e: React.DragEvent) => void
 }) {
   const pane = tab.panes.find((p) => p.id === tab.activePaneId) ?? tab.panes[0]
-  const connecting = pane?.state === 'connecting'
+  const connecting = pane?.state === 'connecting' || pane?.state === 'reconnecting' || pane?.state === 'rebooting'
   const disconnected = pane?.state === 'disconnected' || pane?.state === 'error'
 
   return (

@@ -45,12 +45,13 @@ class SerialServiceImpl {
     })
 
     port.on('data', (data: Buffer) => ConnectionManager.pushData(tabId, data.toString('binary')))
-    port.on('close', () => ConnectionManager.pushExit(tabId, 0, 'port closed'))
     port.on('error', (err: Error) => ConnectionManager.pushStatus(tabId, 'error', err.message))
 
     await new Promise<void>((resolve, reject) => {
       port.open((err: Error | null) => (err ? reject(err) : resolve()))
     })
+    let closedByUs = false
+    port.on('close', () => ConnectionManager.pushExit(tabId, 0, closedByUs ? 'closed' : 'port closed', closedByUs))
 
     sessionsRepo.markConnected(session.id)
     ConnectionManager.pushStatus(tabId, 'connected')
@@ -62,6 +63,7 @@ class SerialServiceImpl {
         /* serial has no window size */
       },
       kill: () => {
+        closedByUs = true
         try {
           port.close()
         } catch {

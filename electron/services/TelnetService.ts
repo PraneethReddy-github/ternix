@@ -85,9 +85,6 @@ class TelnetServiceImpl {
         sentPass = true
       }
     })
-    socket.on('close', (hadError: boolean) =>
-      ConnectionManager.pushExit(tabId, 0, hadError ? 'connection lost' : 'connection closed', !hadError)
-    )
     socket.on('error', (err) => ConnectionManager.pushStatus(tabId, 'error', err.message))
 
     await new Promise<void>((resolve, reject) => {
@@ -97,6 +94,9 @@ class TelnetServiceImpl {
         resolve()
       })
     })
+    socket.on('close', (hadError: boolean) =>
+      ConnectionManager.pushExit(tabId, 0, hadError ? 'connection lost' : 'connection closed', !hadError)
+    )
 
     if (session.startup_commands?.length) {
       for (const cmd of session.startup_commands) socket.write(cmd + '\r\n')

@@ -1,6 +1,6 @@
 import type { Protocol } from './index'
 
-export type ConnState = 'idle' | 'connecting' | 'connected' | 'disconnected' | 'error'
+export type ConnState = 'idle' | 'connecting' | 'connected' | 'disconnected' | 'error' | 'reconnecting' | 'rebooting'
 
 /** A single terminal instance. Its `id` doubles as the backend IPC tabId. */
 export interface Pane {

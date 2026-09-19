@@ -6,6 +6,7 @@ import { TelnetService } from './TelnetService'
 import { SerialService } from './SerialService'
 import { TunnelService } from './TunnelService'
 import { RecordingService } from './RecordingService'
+import { spawnFailureOf } from './spawnFailure'
 import { sessionsRepo, tunnelsRepo, settingsRepo } from '../db/repo'
 
 /**
@@ -37,7 +38,7 @@ export async function spawnTerminal(opts: SpawnOptions, owner: number | null): P
   }
 
   const session = sessionsRepo.get(sessionId)
-  if (!session) return { tabId, protocol: 'local', ok: false, error: 'Session not found' }
+  if (!session) return { tabId, protocol: 'local', ok: false, error: 'Session not found', failure: 'refused' }
 
   try {
     let banner: string | undefined
@@ -67,15 +68,15 @@ export async function spawnTerminal(opts: SpawnOptions, owner: number | null): P
       case 'rdp':
       case 'vnc':
         // RDP/VNC are rendered by RemoteDesktopPane via the `remote:*` IPC, not as a terminal.
-        return { tabId, protocol: session.protocol, ok: false, error: `${session.protocol.toUpperCase()} is rendered in a remote-desktop pane, not a terminal.` }
+        return { tabId, protocol: session.protocol, ok: false, error: `${session.protocol.toUpperCase()} is rendered in a remote-desktop pane, not a terminal.`, failure: 'refused' }
       default:
-        return { tabId, protocol: session.protocol, ok: false, error: 'Unsupported protocol' }
+        return { tabId, protocol: session.protocol, ok: false, error: 'Unsupported protocol', failure: 'refused' }
     }
     maybeAutoRecord(tabId, session.id, session.name, cols, rows)
     return { tabId, protocol: session.protocol, ok: true, banner }
   } catch (err: any) {
     ConnectionManager.pushStatus(tabId, 'error', err.message)
-    return { tabId, protocol: session.protocol, ok: false, error: err.message }
+    return { tabId, protocol: session.protocol, ok: false, error: err.message, failure: spawnFailureOf(err) }
   }
 }
 

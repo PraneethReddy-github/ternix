@@ -7,6 +7,7 @@ import { TunnelService } from '../services/TunnelService'
 import { RecordingService } from '../services/RecordingService'
 import { VncBridgeService } from '../services/VncBridgeService'
 import { spawnTerminal } from '../services/SpawnService'
+import { probeSession } from '../services/hostProbe'
 
 export function registerTerminalHandlers(): void {
   handleE<SpawnResult>('terminal:spawn', (event, opts: SpawnOptions) => spawnTerminal(opts, event.sender.id))
@@ -32,8 +33,8 @@ export function registerTerminalHandlers(): void {
     if (!VncBridgeService.respondHostKey(tabId, decision)) SshService.respondHostKey(tabId, decision)
   })
 
-  on('terminal:kbi:respond', (tabId: string, responses: string[]) => {
-    SshService.respondKbi(tabId, responses)
+  on('terminal:kbi:respond', (tabId: string, responses: string[], cancelled?: boolean) => {
+    SshService.respondKbi(tabId, responses, cancelled === true)
   })
 
   on('terminal:credentials-respond', (tabId: string, response: any) => {
@@ -44,4 +45,6 @@ export function registerTerminalHandlers(): void {
     const backend = ConnectionManager.get(tabId)
     return backend?.latency ? backend.latency() : null
   })
+
+  handle<boolean | null>('terminal:probe', (sessionId: number) => probeSession(sessionId))
 }

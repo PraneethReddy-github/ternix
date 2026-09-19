@@ -25,14 +25,11 @@ export function GeneralSettings() {
         </Row>
       </Section>
       <Section title="Reconnect">
-        <Row label="Auto-reconnect on disconnect">
+        <Row label="Auto-reconnect on disconnect" hint="When a remote session drops without you ending it, wait for the host and log back in">
           <ToggleSetting k="general.autoReconnect" />
         </Row>
-        <Row label="Retry count">
-          <NumberSetting k="general.autoReconnectRetries" min={0} max={20} />
-        </Row>
-        <Row label="Retry delay (seconds)">
-          <NumberSetting k="general.autoReconnectDelay" min={1} max={60} />
+        <Row label="Keep trying for (minutes)" hint="Then stop and leave Ctrl+R to reconnect">
+          <NumberSetting k="general.autoReconnectMinutes" min={1} max={60} />
         </Row>
       </Section>
     </div>
