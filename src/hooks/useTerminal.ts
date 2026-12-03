@@ -33,13 +33,11 @@ function playBeep() {
 }
 export function remeasureOnFontLoad(term: Terminal, alive: () => boolean, after: () => void): void {
   const family = term.options.fontFamily || 'monospace'
-  document.fonts
-    .load(`${term.options.fontSize || 14}px ${family}`)
-    .catch(() => {
-      /* unknown family — the fallback metrics are then already correct */
-    })
-    .then(() => {
-      if (!alive()) return
+  const size = term.options.fontSize || 14
+  const fonts = [...new Set([term.options.fontWeight, term.options.fontWeightBold])]
+  Promise.allSettled(fonts.map((weight) => document.fonts.load(`${weight || 'normal'} ${size}px ${family}`)))
+    .then((results) => {
+      if (!alive() || !results.some((result) => result.status === 'fulfilled' && result.value.length)) return
       term.options.fontFamily = family === 'monospace' ? 'serif' : 'monospace'
       term.options.fontFamily = family
       after()
@@ -104,14 +102,27 @@ export function useTerminal(pane: Pane): TerminalController {
     try {
       const el = containerRef.current
       if (!el || el.clientWidth < 100 || el.clientHeight < 50) return
-      fitAddon.current?.fit()
+      const addon = fitAddon.current
+      if (!addon) return
+      const size = addon.proposeDimensions()
+      if (size && size.cols >= 10 && size.rows >= 2) addon.fit()
     } catch {
       /* container not measurable yet */
     }
   }
   const focus = () => terminal.current?.focus()
   const paste = (text: string) => terminal.current?.paste(text)
-  const clear = () => terminal.current?.clear()
+  const clear = () => {
+    const term = terminal.current
+    if (!term) return
+    term.focus()
+    term.write('', () => {
+      if (terminal.current !== term) return
+      // xterm retains its scrollback state if the viewport is above the live prompt.
+      term.scrollToBottom()
+      term.clear()
+    })
+  }
 
   useEffect(() => {
     if (!containerRef.current) return
@@ -163,16 +174,28 @@ export function useTerminal(pane: Pane): TerminalController {
       term.write(carried)
     }
 
-    // Optional GPU renderer.
     let isDisposed = false;
+    let geometryReady = false
+    const sendGeometry = ({ cols, rows }: { cols: number; rows: number }) => {
+      window.ternix.terminal.resize(pane.id, cols, rows)
+    }
+    term.onResize((size) => {
+      if (geometryReady) sendGeometry(size)
+    })
+
+    // Optional GPU renderer.
     if (s.get('advanced.rendererType') === 'webgl' && s.getBool('advanced.hardwareAcceleration')) {
       import('@xterm/addon-webgl')
         .then(({ WebglAddon }) => {
           if (isDisposed) return;
           try {
             const webgl = new WebglAddon()
-            webgl.onContextLoss(() => webgl.dispose())
+            webgl.onContextLoss(() => {
+              webgl.dispose()
+              fit()
+            })
             term.loadAddon(webgl)
+            fit()
           } catch {
             /* fall back to canvas/dom */
           }
@@ -181,12 +204,6 @@ export function useTerminal(pane: Pane): TerminalController {
     }
 
     fit()
-    remeasureOnFontLoad(term, () => !isDisposed, () => {
-      fit()
-      if (term.cols > 10 && term.rows > 2) {
-        window.ternix.terminal.resize(pane.id, term.cols, term.rows)
-      }
-    })
 
     // Copy-on-select.
     term.onSelectionChange(() => {
@@ -420,6 +437,9 @@ export function useTerminal(pane: Pane): TerminalController {
           if (!res.ok) {
             fail(res.error ?? 'Connection failed', res.failure)
           } else {
+            // A fit during connection setup could not reach the backend.
+            sendGeometry(term)
+            geometryReady = true
             rebootNoticeAt = 0 // logged in: any earlier reboot is over
             ok?.()
             // Reflect auto-recording (recording.autoRecord) so the indicator shows.
@@ -460,6 +480,7 @@ export function useTerminal(pane: Pane): TerminalController {
     }
 
     const offExit = window.ternix.terminal.onExit(pane.id, ({ reason, clean, code }) => {
+      geometryReady = false
       if (waiting) {
         dropDuringAttempt = { reason, clean, code }
         return
@@ -476,7 +497,7 @@ export function useTerminal(pane: Pane): TerminalController {
           if (p) { state = p.state; break; }
         }
         if (state === 'disconnected' || state === 'error') {
-          term.clear()
+          clear()
           setPaneState(pane.id, 'connecting')
           spawnConnection()
         }
@@ -486,23 +507,9 @@ export function useTerminal(pane: Pane): TerminalController {
     // Spawn the connection.
     spawnConnection()
 
-    let lastCols = 0
-    let lastRows = 0
-
-    // Resize handling → fit + notify backend.
+    // Container changes are fitted locally; onResize sends the resulting grid.
     const ro = new ResizeObserver(() => {
-      if (isDisposed || !containerRef.current) return
-      const el = containerRef.current
-      if (el.clientWidth < 100 || el.clientHeight < 50) return
-      fit()
-      const term = terminal.current
-      if (term && term.cols > 10 && term.rows > 2) {
-        if (term.cols !== lastCols || term.rows !== lastRows) {
-          lastCols = term.cols
-          lastRows = term.rows
-          window.ternix.terminal.resize(pane.id, term.cols, term.rows)
-        }
-      }
+      if (!isDisposed) fit()
     })
     ro.observe(containerRef.current)
 
@@ -544,15 +551,11 @@ export function useTerminal(pane: Pane): TerminalController {
     term.options.fontSize = Number(fontSize) || 14
     term.options.lineHeight = Number(lineHeight) || 1.2
     term.options.letterSpacing = Number(letterSpacing) || 0
-    const resize = () => {
-      fit()
-      if (term.cols > 10 && term.rows > 2) {
-        window.ternix.terminal.resize(pane.id, term.cols, term.rows)
-      }
-    }
-    resize()
-    remeasureOnFontLoad(term, () => terminal.current === term, resize)
-  }, [fontFamily, fontSize, lineHeight, letterSpacing])
+    fit()
+    let current = true
+    remeasureOnFontLoad(term, () => current && terminal.current === term, fit)
+    return () => { current = false }
+  }, [pane.id, fontFamily, fontSize, lineHeight, letterSpacing])
 
   return { containerRef, terminal, search, fit, focus, paste, clear }
 }

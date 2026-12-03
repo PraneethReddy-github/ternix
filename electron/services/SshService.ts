@@ -161,8 +161,9 @@ class SshServiceImpl {
       throw err
     })
 
-    channel.on('data', (d: Buffer) => ConnectionManager.pushData(tabId, d.toString('utf8')))
-    channel.stderr.on('data', (d: Buffer) => ConnectionManager.pushData(tabId, d.toString('utf8')))
+    // Keep a separate UTF-8 decoder on each stream so split characters survive SSH packets.
+    channel.setEncoding('utf8').on('data', (data: string) => ConnectionManager.pushData(tabId, data))
+    channel.stderr.setEncoding('utf8').on('data', (data: string) => ConnectionManager.pushData(tabId, data))
     let transportError = false
     let transportClosed = false
     let closedByUs = false

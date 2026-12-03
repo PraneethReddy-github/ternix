@@ -32,7 +32,7 @@ export async function spawnTerminal(opts: SpawnOptions, owner: number | null): P
   // Local shell when no sessionId.
   if (sessionId == null) {
     const backend = PtyService.spawn(tabId, cols, rows, opts.localShell)
-    ConnectionManager.register(tabId, backend, 'Local Shell', 'localhost', null, owner)
+    ConnectionManager.register(tabId, backend, 'Local Shell', 'localhost', null, owner, opts)
     maybeAutoRecord(tabId, null, 'Local Shell', cols, rows)
     return { tabId, protocol: 'local', ok: true }
   }
@@ -45,24 +45,24 @@ export async function spawnTerminal(opts: SpawnOptions, owner: number | null): P
     switch (session.protocol) {
       case 'ssh': {
         const r = await SshService.spawn(tabId, session, cols, rows, owner == null)
-        ConnectionManager.register(tabId, r.backend, session.name, session.host, session.id, owner)
+        ConnectionManager.register(tabId, r.backend, session.name, session.host, session.id, owner, opts)
         banner = r.banner
         await autoStartTunnels(tabId, session.id)
         break
       }
       case 'telnet': {
         const backend = await TelnetService.spawn(tabId, session, cols, rows)
-        ConnectionManager.register(tabId, backend, session.name, session.host, session.id, owner)
+        ConnectionManager.register(tabId, backend, session.name, session.host, session.id, owner, opts)
         break
       }
       case 'serial': {
         const backend = await SerialService.spawn(tabId, session)
-        ConnectionManager.register(tabId, backend, session.name, session.com_port, session.id, owner)
+        ConnectionManager.register(tabId, backend, session.name, session.com_port, session.id, owner, opts)
         break
       }
       case 'local': {
         const backend = PtyService.spawn(tabId, cols, rows, opts.localShell)
-        ConnectionManager.register(tabId, backend, session.name, 'localhost', session.id, owner)
+        ConnectionManager.register(tabId, backend, session.name, 'localhost', session.id, owner, opts)
         break
       }
       case 'rdp':

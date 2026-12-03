@@ -173,7 +173,7 @@
     }
 
     button.primary {
-      background: var(--accent);
+      background: #1f6feb;
       border-color: var(--accent);
       color: #fff;
       font-weight: 600;
@@ -328,6 +328,11 @@
       width: 100%;
       height: 100%;
       position: relative;
+    }
+
+    #term .xterm {
+      font-variant-ligatures: none;
+      font-feature-settings: 'liga' 0, 'calt' 0;
     }
 
     /* xterm's own viewport scrollbar defaults to the platform's light chrome on a black pane. */
@@ -662,6 +667,7 @@
 
   <script src="/xterm.js"></script>
   <script src="/addon-fit.js"></script>
+  <script src="/addon-unicode11.js"></script>
   <script src="/nacl.js"></script>
   <script>
     (function () {
@@ -684,6 +690,7 @@
       var ws = null, term = null, fit = null;
       var pane = null;          // { id, owned, cols, rows, sessionId }
       var wantPane = null;      // pane to re-attach to after a reconnect
+      var paneRequest = 0;
       var mods = { ctrl: false, alt: false };
       /** True between asking for a session and hearing back — the picker must not steal the screen. */
       var connecting = false;
@@ -851,16 +858,18 @@
             $('connDot').className = 'dot ok';
             setBanner(null);
             // Reclaim the pane we were on before the drop, if it survived.
-            if (wantPane) send({ t: 'attach', paneId: wantPane });
+            if (wantPane) send({ t: 'attach', paneId: wantPane, requestId: ++paneRequest });
             send({ t: 'list' });
             return;
           }
 
           var m = unseal(ev.data, sessionKey);
           if (!m) return;   // tampered or stale — never parsed, never acted on
+          if (m.requestId != null && m.requestId !== paneRequest) return;
           if (m.t === 'list') onList(m);
           else if (m.t === 'attached') onAttached(m);
-          else if (m.t === 'data') { if (term) { term.write(m.d); syncToBottom(); } }
+          else if (m.t === 'data') { if (term) term.write(m.d); }
+          else if (m.t === 'geometry') onGeometry(m);
           else if (m.t === 'status') {
             // Progress while connecting is worth showing verbatim — "Waiting for credentials…"
             // explains a stall that an unexplained spinner does not.
@@ -991,7 +1000,7 @@
       function paneRow(p, hint) {
         var r = row(p.sessionName, hint, 'live', function () {
           wantPane = p.tabId;
-          send({ t: 'attach', paneId: p.tabId });
+          send({ t: 'attach', paneId: p.tabId, requestId: ++paneRequest });
         });
         var x = document.createElement('button');
         x.className = 'x';
@@ -1050,7 +1059,7 @@
         term.reset();
         syncToBottom();
         var g = fitGeometry();
-        if (!send({ t: 'spawn', sessionId: sessionId, cols: g.cols, rows: g.rows })) {
+        if (!send({ t: 'spawn', sessionId: sessionId, cols: g.cols, rows: g.rows, requestId: ++paneRequest })) {
           connecting = false;
           setBanner('Not connected — reconnecting.', true);
         }
@@ -1068,13 +1077,19 @@
           fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
           cursorBlink: true,
           scrollback: 2000,
+          allowProposedApi: true,
           theme: { background: '#000000', foreground: '#e6edf3', cursor: '#2f81f7' }
         });
         fit = new FitAddon.FitAddon();
         term.loadAddon(fit);
+        term.loadAddon(new Unicode11Addon.Unicode11Addon());
+        term.unicode.activeVersion = '11';
         term.open($('term'));
+        term.onKey(stopFling);
+        term.textarea.addEventListener('input', stopFling);
 
         term.onData(function (d) {
+          if (!pane) return;
           // Sticky modifiers: a tap on ctrl/alt applies to exactly the next character.
           if (mods.ctrl && d.length === 1) {
             var c = d.toUpperCase().charCodeAt(0);
@@ -1082,14 +1097,11 @@
             setMod('ctrl', false);
           }
           if (mods.alt && d.length === 1) { d = '\u001b' + d; setMod('alt', false); }
-          send({ t: 'input', data: d });
-        });
-
-        term.onResize(function (g) {
-          if (pane && pane.owned) send({ t: 'resize', cols: g.cols, rows: g.rows });
+          send({ t: 'input', paneId: pane.id, data: d });
         });
 
         term.onScroll(syncToBottom);
+        term.onWriteParsed(syncToBottom);
       }
 
       /**
@@ -1104,18 +1116,36 @@
       }
 
       function onAttached(m) {
+        stopFling();
+        drag = null;
+        show('termScreen');
         ensureTerm();
         connecting = false;
-        pane = { id: m.paneId, owned: m.owned, cols: m.cols, rows: m.rows, sessionId: m.sessionId };
+        var attached = pane = { id: m.paneId, owned: m.owned, cols: m.cols, rows: m.rows, sessionId: m.sessionId };
         wantPane = m.paneId;
-        term.reset();
         $('termTitle').textContent = m.title || 'Session';
         setBanner(m.owned ? null : 'Mirroring a desktop pane — sized by the desktop.');
-        show('termScreen');
-        layout();
-        if (m.replay) term.write(m.replay);
-        if (m.banner) term.write(m.banner.replace(/\n/g, '\r\n') + '\r\n');
-        setTimeout(function () { term.focus(); syncToBottom(); }, 50);
+        term.resize(m.cols, m.rows);
+        // Reset in the write queue so output still pending from the previous pane is cleared.
+        var banner = m.banner ? m.banner.replace(/\n/g, '\r\n') + '\r\n' : '';
+        term.write('\u001bc' + (m.replay || '') + banner, function () {
+          if (pane !== attached) return;
+          layout();
+          syncToBottom();
+        });
+        setTimeout(function () { if (pane === attached) term.focus(); }, 50);
+      }
+
+      function onGeometry(m) {
+        var attached = pane;
+        if (!attached || attached.owned) return;
+        // Apply the new grid after any output already queued for the old size.
+        term.write('', function () {
+          if (pane !== attached) return;
+          pane.cols = m.cols;
+          pane.rows = m.rows;
+          layout();
+        });
       }
 
       /** Cols/rows the phone's viewport can hold at the current font size. */
@@ -1125,7 +1155,7 @@
         $('termWrap').classList.remove('pan');
         term.options.fontSize = autoFontSize();
         var g = fit.proposeDimensions() || { cols: 80, rows: 24 };
-        return { cols: Math.max(g.cols || 80, 20), rows: Math.max(g.rows || 24, 5) };
+        return { cols: Math.max(g.cols || 80, 10), rows: Math.max(g.rows || 24, 2) };
       }
 
       /**
@@ -1139,11 +1169,14 @@
         if (!term || !pane) return;
         var el = $('term');
         var wrap = $('termWrap');
+        if (!wrap.clientWidth || !wrap.clientHeight) return;
         if (pane.owned) {
-          el.classList.add('fitmode');
-          wrap.classList.remove('pan');
-          term.options.fontSize = autoFontSize();
-          fit.fit();
+          var g = fitGeometry();
+          term.resize(g.cols, g.rows);
+          if ((g.cols !== pane.cols || g.rows !== pane.rows) && send({ t: 'resize', paneId: pane.id, cols: g.cols, rows: g.rows })) {
+            pane.cols = g.cols;
+            pane.rows = g.rows;
+          }
         } else {
           el.classList.remove('fitmode');
           wrap.classList.add('pan');
@@ -1183,15 +1216,17 @@
       var drag = null;
       var flingTimer = null;
 
+      function stopFling() {
+        if (flingTimer !== null) cancelAnimationFrame(flingTimer);
+        flingTimer = null;
+      }
+
       function lineHeight() {
         var row = document.querySelector('.xterm-rows > div');
-        return (row && row.offsetHeight) || 17;
+        return (row && row.getBoundingClientRect().height) || 17;
       }
       $('termWrap').addEventListener('touchstart', function (e) {
-        if (flingTimer) {
-          cancelAnimationFrame(flingTimer);
-          flingTimer = null;
-        }
+        stopFling();
         drag = term && e.touches.length === 1
           ? {
             x: e.touches[0].clientX,
@@ -1282,11 +1317,15 @@
 
       $('toBottom').onclick = function () {
         if (!term) return;
+        stopFling();
         term.scrollToBottom();
         syncToBottom();
       };
 
       function leave() {
+        stopFling();
+        drag = null;
+        paneRequest++; // Invalidate any attachment already on its way from the desktop.
         send({ t: 'detach' });
         pane = null;
         wantPane = null;
@@ -1320,6 +1359,14 @@
         if (el) el.classList.toggle('armed', on);
       }
 
+      function sendInput(data) {
+        if (!term || !pane) return;
+        stopFling();
+        term.scrollToBottom();
+        syncToBottom();
+        send({ t: 'input', paneId: pane.id, data: data });
+      }
+
       $('keys').addEventListener('click', function (e) {
         var k = e.target.closest ? e.target.closest('.key') : null;
         if (!k) return;
@@ -1334,7 +1381,7 @@
         // Literal control codes can't survive round-tripping through an HTML attribute,
         // so ^C/^D/^Z name their letter and are folded here.
         if (k.dataset.ctrl) {
-          send({ t: 'input', data: String.fromCharCode(k.dataset.ctrl.toUpperCase().charCodeAt(0) & 31) });
+          sendInput(String.fromCharCode(k.dataset.ctrl.toUpperCase().charCodeAt(0) & 31));
           setMod('ctrl', false);
           if (term) term.focus();
           return;
@@ -1348,7 +1395,7 @@
           setMod('ctrl', false);
         }
         if (mods.alt) { data = '\u001b' + data; setMod('alt', false); }
-        send({ t: 'input', data: data });
+        sendInput(data);
         if (term) term.focus();
       });
 
@@ -1418,7 +1465,7 @@
           b.appendChild(l);
           b.appendChild(c);
           b.onclick = function () {
-            send({ t: 'input', data: it.command + (it.enter ? '\r' : '') });
+            sendInput(it.command + (it.enter ? '\r' : ''));
             closeSheet();
             if (term) term.focus();
           };

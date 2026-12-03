@@ -99,4 +99,21 @@ const S = DRAG_SLOP
   assert.equal(up.rest, -down.rest)
 }
 
+// Phone toolbar input must stop momentum and show the prompt before the shell echoes it.
+{
+  const start = html.indexOf('      function sendInput(data)')
+  const end = html.indexOf("      $('keys').addEventListener", start)
+  assert.ok(start > 0 && end > start, 'could not find the phone toolbar input handler')
+  const calls: unknown[] = []
+  const sendInput = new Function('term', 'pane', 'stopFling', 'syncToBottom', 'send', `${html.slice(start, end)} return sendInput;`)(
+    { scrollToBottom: () => calls.push('show prompt') },
+    { id: 'active-pane' },
+    () => calls.push('stop momentum'),
+    () => calls.push('update scrollback button'),
+    (message: unknown) => calls.push(message)
+  )
+  sendInput('clear\r')
+  assert.deepEqual(calls, ['stop momentum', 'show prompt', 'update scrollback button', { t: 'input', paneId: 'active-pane', data: 'clear\r' }])
+}
+
 console.log('mobileTouchScroll: all checks passed')

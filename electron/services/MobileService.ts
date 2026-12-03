@@ -57,6 +57,7 @@ const ASSETS: Record<string, { spec: string; type: string }> = {
   '/xterm.js': { spec: '@xterm/xterm/lib/xterm.js', type: 'application/javascript' },
   '/xterm.css': { spec: '@xterm/xterm/css/xterm.css', type: 'text/css' },
   '/addon-fit.js': { spec: '@xterm/addon-fit/lib/addon-fit.js', type: 'application/javascript' },
+  '/addon-unicode11.js': { spec: '@xterm/addon-unicode11/lib/addon-unicode11.js', type: 'application/javascript' },
   '/nacl.js': { spec: 'tweetnacl/nacl-fast.min.js', type: 'application/javascript' }
 }
 const ICONS: Record<string, { file: string; type: string }> = {
@@ -257,9 +258,9 @@ class MobileServiceImpl {
     for (const paneId of this.ownPanes) this.killPane(paneId)
     this.ownPanes.clear()
     this.wss?.close()
+    this.wss = null
     await new Promise<void>((resolve) => (this.http ? this.http.close(() => resolve()) : resolve()))
     this.http = null
-    this.wss = null
     this.port = 0
     Bus.emit('mobile:status', this.status())
   }
@@ -446,12 +447,16 @@ class MobileServiceImpl {
   // ---------------------------------------------------------------- websocket
 
   private onSocket(ws: WebSocket): void {
+    const server = this.wss
     let paneId: string | null = null
+    let spawningPaneId: string | null = null
+    let closed = false
     /** Per-connection key. Null until the handshake lands — nothing is served before then. */
     let session: Uint8Array | null = null
 
+    const socketOpen = () => !closed && ws.readyState === ws.OPEN
     const send = (msg: unknown) => {
-      if (session && ws.readyState === ws.OPEN) ws.send(seal(msg, session))
+      if (session && socketOpen()) ws.send(seal(msg, session))
     }
       // Every socket seals under its own per-connection key, so a broadcast has to go back
       // through each one rather than sending a single shared string.
@@ -488,18 +493,21 @@ class MobileServiceImpl {
 
     const untap = ConnectionManager.tap((e) => {
       if (e.tabId !== paneId) return
-      if (e.type === 'data') send({ t: 'data', d: e.data })
+      if (e.type === 'data' && e.tabId !== spawningPaneId) send({ t: 'data', d: e.data })
+      else if (e.type === 'geometry' && !this.ownPanes.has(e.tabId)) send({ t: 'geometry', cols: e.cols, rows: e.rows })
       else if (e.type === 'status') send({ t: 'status', state: e.state, message: e.message })
       else if (e.type === 'exit') send({ t: 'exit', code: e.code, reason: e.reason })
     })
 
     ws.on('message', async (raw) => {
+      if (!socketOpen()) return
       if (!session) return handshake(String(raw))
 
       // A frame that will not open was tampered with, replayed under a stale key, or is
       // simply noise. There is no useful error to report to something holding no key.
       const m = open<any>(String(raw), session)
       if (!m) return
+      const requestId = typeof m.requestId === 'number' ? m.requestId : undefined
 
       switch (m.t) {
         case 'list':
@@ -509,32 +517,45 @@ class MobileServiceImpl {
         case 'spawn': {
           const gate = m.sessionId != null ? this.gate(m.sessionId) : { ok: true as const }
           if (!gate.ok) {
-            send({ t: 'error', message: gate.reason ? blockMessage(gate.reason) : 'That session cannot be opened from a phone' })
+            send({ t: 'error', requestId, message: gate.reason ? blockMessage(gate.reason) : 'That session cannot be opened from a phone' })
             break
           }
           const id = `mobile-${randomBytes(6).toString('hex')}`
           const cols = Math.max(1, Number(m.cols) || 80)
           const rows = Math.max(1, Number(m.rows) || 24)
-          paneId = id
+          paneId = spawningPaneId = id
           const r = await spawnTerminal({ tabId: id, sessionId: m.sessionId ?? null, cols, rows }, null)
+            .catch((error: unknown) => ({ ok: false as const, error: error instanceof Error ? error.message : String(error) }))
+          if (spawningPaneId === id) spawningPaneId = null
+          if (this.wss !== server) {
+            if (r.ok) this.killPane(id)
+            break
+          }
           if (!r.ok) {
-            paneId = null
-            send({ t: 'error', message: r.error ?? 'Connection failed' })
+            if (paneId === id && socketOpen()) {
+              paneId = null
+              send({ t: 'error', requestId, message: r.error ?? 'Connection failed' })
+            }
             break
           }
           this.ownPanes.add(id)
-          ConnectionManager.resize(id, cols, rows)
-          send({
-            t: 'attached',
-            paneId: id,
-            protocol: r.protocol,
-            cols,
-            rows,
-            owned: true,
-            sessionId: m.sessionId ?? null,
-            title: ConnectionManager.list().find((p) => p.tabId === id)?.sessionName ?? 'Session',
-            banner: r.banner
-          })
+          if (!socketOpen()) {
+            this.orphan(id)
+          } else if (paneId === id) {
+            send({
+              t: 'attached',
+              requestId,
+              paneId: id,
+              protocol: r.protocol,
+              cols,
+              rows,
+              owned: true,
+              sessionId: m.sessionId ?? null,
+              title: ConnectionManager.list().find((p) => p.tabId === id)?.sessionName ?? 'Session',
+              replay: ConnectionManager.getScrollback(id),
+              banner: r.banner
+            })
+          }
           this.broadcastList()
           break
         }
@@ -542,7 +563,7 @@ class MobileServiceImpl {
         case 'attach': {
           const pane = ConnectionManager.list().find((p) => p.tabId === m.paneId)
           if (!pane) {
-            send({ t: 'error', message: 'That pane is no longer open' })
+            send({ t: 'error', requestId, message: 'That pane is no longer open' })
             break
           }
           paneId = pane.tabId
@@ -552,6 +573,7 @@ class MobileServiceImpl {
           // A pane the phone opened is its own, so it stays resizable across reconnects.
           send({
             t: 'attached',
+            requestId,
             paneId: pane.tabId,
             protocol: pane.protocol,
             cols: pane.cols,
@@ -565,12 +587,14 @@ class MobileServiceImpl {
         }
 
         case 'input':
-          if (paneId) ConnectionManager.get(paneId)?.write(String(m.data ?? ''))
+          if (paneId && (m.paneId == null || m.paneId === paneId)) {
+            ConnectionManager.get(paneId)?.write(String(m.data ?? ''))
+          }
           break
 
         case 'resize':
           // Only a pane the phone opened may be resized by the phone.
-          if (paneId && this.ownPanes.has(paneId)) {
+          if (paneId && (m.paneId == null || m.paneId === paneId) && this.ownPanes.has(paneId)) {
             ConnectionManager.resize(paneId, Math.max(1, Number(m.cols) || 80), Math.max(1, Number(m.rows) || 24))
           }
           break
@@ -606,6 +630,8 @@ class MobileServiceImpl {
     })
 
     const cleanup = () => {
+      if (closed) return
+      closed = true
       clearTimeout(timeout)
       untap()
       // A mirrored desktop pane is not ours to touch. A phone-opened pane gets a grace

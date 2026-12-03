@@ -43,6 +43,7 @@ export interface PaneInfo {
 /** Events mirrored to non-renderer consumers (mobile clients) alongside the Bus. */
 export type TapEvent =
   | { type: 'data'; tabId: string; data: string }
+  | { type: 'geometry'; tabId: string; cols: number; rows: number }
   | { type: 'status'; tabId: string; state: string; message?: string }
   | { type: 'exit'; tabId: string; code: number; reason?: string }
 
@@ -101,10 +102,9 @@ class ConnectionManagerImpl {
     return this.scrollback.get(tabId) ?? ''
   }
 
-  register(tabId: string, backend: TerminalBackend, sessionName: string, host: string | null, sessionId: number | null, owner: number | null = null): void {
+  register(tabId: string, backend: TerminalBackend, sessionName: string, host: string | null, sessionId: number | null, owner: number | null, { cols, rows }: Pick<PaneInfo, 'cols' | 'rows'>): void {
     const logId = logRepo.start(sessionId, sessionName, host)
-    // Placeholder geometry — the first client to fit its terminal overwrites it via resize().
-    this.entries.set(tabId, { backend, logId, sessionName, host, sessionId, owner, cols: 80, rows: 24 })
+    this.entries.set(tabId, { backend, logId, sessionName, host, sessionId, owner, cols, rows })
   }
 
   /** Resize a backend and remember the geometry so other clients can match it. */
@@ -117,6 +117,7 @@ class ConnectionManagerImpl {
     e.rows = rows
     e.backend.resize(cols, rows)
     Bus.emit(`terminal:geometry:${tabId}`, { cols, rows })
+    this.fire({ type: 'geometry', tabId, cols, rows })
   }
 
   get(tabId: string): TerminalBackend | null {
