@@ -5,7 +5,7 @@ import { cn } from '@/utils/cn'
 import { formatSpeed } from '@/utils/formatBytes'
 import type { ReleaseNotes } from '@shared/index'
 
-type UpdateState = 'idle' | 'checking' | 'available' | 'downloading' | 'ready'
+type UpdateState = 'idle' | 'checking' | 'available' | 'downloading' | 'ready' | 'installing'
 
 /**
  * `**bold**`, `` `code` `` and `[text](url)` inside one line. Anything else stays literal —
@@ -141,6 +141,12 @@ export function UpdateSettings() {
       } else if (s.event === 'downloaded') {
         setState('ready')
         setStatus('Update downloaded — restart to install it.')
+      } else if (s.event === 'installing') {
+        setState('installing')
+        setStatus('Installing the update. Ternix will restart when it is ready.')
+      } else if (s.event === 'install-error') {
+        setState('ready')
+        setStatus(String(s.info?.message ?? 'Update installation failed.'))
       }
     })
     return unsub
@@ -190,6 +196,7 @@ export function UpdateSettings() {
           <div className="flex items-center gap-2">
             {state === 'idle' && <button className="tx-btn-primary" onClick={checkNow}>Check now</button>}
             {state === 'checking' && <button className="tx-btn-primary" disabled>Checking…</button>}
+            {state === 'installing' && <button className="tx-btn-primary" disabled>Installing…</button>}
             {state === 'available' && (
               <button className="tx-btn-primary bg-accent text-bg border-transparent hover:brightness-110" onClick={download}>
                 Download v{newVersion}

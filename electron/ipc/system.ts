@@ -5,6 +5,7 @@ import { handle, handleE, on, onE } from './util'
 import { isUrl } from './openTarget'
 import { SerialService } from '../services/SerialService'
 import { ShellService } from '../services/ShellService'
+import { installDebUpdate } from '../services/installDebUpdate'
 import type { ReleaseNotes } from '@shared/index'
 import { ConnectionManager } from '../services/ConnectionManager'
 import { Bus } from '../services/bus'
@@ -88,17 +89,33 @@ export function registerSystemHandlers(): void {
   })
 
   // Updates (electron-updater is optional)
-  let autoUpdater: any = null
+  let autoUpdater: import('electron-updater').AppUpdater | null = null
+  let debInstaller = false
+  let downloadedDeb: { file: string; version: string } | null = null
+  let installing = false
+  const reportInstallError = (error: unknown) => {
+    installing = false
+    Bus.emit('updates:status', { event: 'install-error', info: { message: error instanceof Error ? error.message : String(error) } })
+  }
   const getUpdater = () => {
     if (!autoUpdater) {
       try {
-        autoUpdater = nodeRequire('electron-updater').autoUpdater
-        autoUpdater.autoDownload = false
-        autoUpdater.on('update-available', (info: any) => Bus.emit('updates:status', { event: 'available', info }))
-        autoUpdater.on('update-not-available', () => Bus.emit('updates:status', { event: 'none' }))
-        autoUpdater.on('error', (err: any) => Bus.emit('updates:status', { event: 'error', info: { message: String(err) } }))
-        autoUpdater.on('download-progress', (p: any) => Bus.emit('updates:status', { event: 'progress', info: p }))
-        autoUpdater.on('update-downloaded', (info: any) => Bus.emit('updates:status', { event: 'downloaded', info }))
+        const { autoUpdater: updater, DebUpdater } = nodeRequire('electron-updater') as typeof import('electron-updater')
+        debInstaller = updater instanceof DebUpdater
+        updater.autoDownload = false
+        if (process.platform === 'linux') updater.autoInstallOnAppQuit = false
+        updater.on('update-available', info => Bus.emit('updates:status', { event: 'available', info }))
+        updater.on('update-not-available', () => Bus.emit('updates:status', { event: 'none' }))
+        updater.on('error', err => {
+          if (installing) reportInstallError(err)
+          else Bus.emit('updates:status', { event: 'error', info: { message: err.message } })
+        })
+        updater.on('download-progress', info => Bus.emit('updates:status', { event: 'progress', info }))
+        updater.on('update-downloaded', info => {
+          if (debInstaller) downloadedDeb = { file: info.downloadedFile, version: info.version }
+          Bus.emit('updates:status', { event: 'downloaded', info })
+        })
+        autoUpdater = updater
       } catch {
         return null
       }
@@ -111,7 +128,7 @@ export function registerSystemHandlers(): void {
    * so a separate `beta` channel file would 404 — `allowPrerelease` is what actually
    * surfaces pre-releases. Read on every call so switching channels needs no restart.
    */
-  const applyChannel = (up: any) => {
+  const applyChannel = (up: import('electron-updater').AppUpdater) => {
     up.allowPrerelease = (settingsRepo.get('updates.channel') ?? 'stable') === 'beta'
   }
 
@@ -119,14 +136,13 @@ export function registerSystemHandlers(): void {
   // people they were current when the request had actually died. Report the reason.
   handle<{ available: boolean; version?: string; error?: string }>('updates:check', async () => {
     if (!app.isPackaged) return { available: false, error: 'Update checks are disabled in development builds' }
+    if (installing) return { available: false, error: 'An update is already installing.' }
     const up = getUpdater()
     if (!up) return { available: false, error: 'This build was packaged without the updater' }
     try {
       applyChannel(up)
       const result = await up.checkForUpdates()
-      const latestVersion = result?.updateInfo?.version
-      const isAvailable = latestVersion && latestVersion !== app.getVersion()
-      return { available: !!isAvailable, version: latestVersion }
+      return result?.isUpdateAvailable ? { available: true, version: result.updateInfo.version } : { available: false }
     } catch (e: any) {
       return { available: false, error: String(e?.message ?? e) }
     }
@@ -189,12 +205,30 @@ export function registerSystemHandlers(): void {
   handle<void>('updates:download', async () => {
     const up = getUpdater()
     if (!up) return
+    if (installing) throw new Error('An update is already installing.')
+    downloadedDeb = null
     applyChannel(up)
     await up.downloadUpdate()
   })
 
   on('updates:install', () => {
     const up = getUpdater()
-    if (up) up.quitAndInstall()
+    if (!up || installing) return
+    installing = true
+    Bus.emit('updates:status', { event: 'installing' })
+
+    if (debInstaller) {
+      if (!downloadedDeb) {
+        reportInstallError(new Error('Download the update before installing it.'))
+        return
+      }
+      void installDebUpdate(downloadedDeb.file, downloadedDeb.version).then(() => {
+        app.relaunch()
+        app.quit()
+      }).catch(reportInstallError)
+      return
+    }
+
+    try { up.quitAndInstall() } catch (error) { reportInstallError(error) }
   })
 }

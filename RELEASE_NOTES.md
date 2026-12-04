@@ -3,7 +3,7 @@ Edit this before tagging a release. It becomes the GitHub release body and is wh
 see in Settings → Updates as "What's new". Short bullets only — this comment is not shown.
 -->
 
-- Desktop terminals keep shell dimensions in sync, and phone mirrors follow desktop resizes.
-- Clear returns to the live prompt so fresh output stays visible after scrolling up.
-- Phone keystrokes stay in the displayed session when switching between connections.
-- SSH preserves Unicode characters split across output packets.
+- Fixed Linux startup and serial support on systems with glibc 2.35 or later. Linux packages now run a startup check before publication.
+- Debian package updates resolve system dependencies through APT and report installation failures in Settings → Updates.
+- Embedded RDP tools are optional. The Debian package no longer pulls in `guacd` by default.
+- If 1.3.2 fails to open, install the new `.deb` over it with `sudo apt install ./ternix_1.3.3_amd64.deb`, or replace the old AppImage with the 1.3.3 AppImage. Your existing profile is reused.

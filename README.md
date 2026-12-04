@@ -383,7 +383,9 @@ Download the `.exe` installer or the portable build from [Releases](https://gith
 ### Linux
 Download the `.AppImage` or `.deb` from [Releases](https://github.com/PraneethReddy-github/ternix/releases).
 
-For **embedded RDP**, install `guacd` (the `.deb` declares it as a dependency). Without it, RDP falls back to a native client.
+Linux builds require glibc 2.35 or later. Install the downloaded package with `sudo apt install ./filename.deb`, using its actual filename, to let APT resolve system libraries.
+
+For **embedded RDP**, install or configure `guacd` separately. Ternix can use a native RDP client when the gateway is unavailable.
 
 ---
 

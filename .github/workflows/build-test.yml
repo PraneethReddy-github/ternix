@@ -36,19 +36,24 @@ jobs:
 
   build-linux:
     name: Build · Linux
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: 'npm'
-      - run: sudo apt-get update -y && sudo apt-get install -y libsecret-1-dev libudev-dev rpm libarchive-tools
-      - run: npm install
+      - run: sudo apt-get update -y && sudo apt-get install -y libsecret-1-dev libudev-dev rpm libarchive-tools xvfb xauth xdotool
+      - run: npm ci
       - name: Build Linux
         env:
           GH_TOKEN: ''
         run: npm run build:linux -- --publish never
+      - name: Smoke-test Linux packages
+        run: |
+          sudo apt-get install -y "$PWD"/dist-electron/linux/*.deb
+          xvfb-run -a bash scripts/smoke-linux.sh /opt/Ternix/ternix
+          xvfb-run -a bash scripts/smoke-linux.sh dist-electron/linux/*.AppImage
       - uses: actions/upload-artifact@v4
         with:
           name: test-linux
