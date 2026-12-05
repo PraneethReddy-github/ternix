@@ -84,7 +84,10 @@ jobs:
         shell: bash
         env:
           ELECTRON_RUN_AS_NODE: '1'
-        run: timeout 60s dist-electron/win/win-unpacked/Ternix.exe scripts/smoke-native.cjs
+        run: |
+          export SMOKE_RESULT="$RUNNER_TEMP/smoke-result.txt"
+          timeout 60s dist-electron/win/win-unpacked/Ternix.exe scripts/smoke-native.cjs
+          grep -q TERNIX_SMOKE_OK "$SMOKE_RESULT"
 
       - name: Upload Windows artifacts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

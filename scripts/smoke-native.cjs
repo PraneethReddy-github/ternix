@@ -26,6 +26,8 @@ terminal.onExit(({ exitCode }) => {
   assert.match(output, /TERNIX_PTY_OK/)
   process.exitCode = 0
   console.log('Packaged SQLite, serial, and PTY loaded successfully')
+  // Windows GUI executables may drop stdout, so CI can check this file instead.
+  if (process.env.SMOKE_RESULT) require('node:fs').writeFileSync(process.env.SMOKE_RESULT, 'TERNIX_SMOKE_OK')
   // ConPTY keeps helper handles open on Windows; leave once the check has passed.
   setTimeout(() => process.exit(0), 100)
 })
