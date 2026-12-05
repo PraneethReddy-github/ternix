@@ -3,7 +3,7 @@ import type { Pane } from '@shared/ui'
 import { paneActions } from '@/hooks/terminalRegistry'
 import { useTabStore, detachedPanes, pendingScrollback } from '@/store/useTabStore'
 import { useUiStore } from '@/store/useUiStore'
-import { codexStatus } from '@/utils/agentSignal'
+import { codexStatus, codexTitleStatus } from '@/utils/agentSignal'
 
 export const AGENT_LABELS: Record<AgentKind, string> = { claude: 'Claude Code', codex: 'Codex' }
 
@@ -83,7 +83,7 @@ export function onTerminalSignal(paneId: string, text: string) {
   if (pane.agentKind === 'codex') {
     if (!text) return
     const status = codexStatus(text)
-    store.setAgentActivity(paneId, { status, sequence: Date.now() })
+    store.setAgentActivity(paneId, { status, sequence: ++codexSequence })
     if (!paneInView(paneId)) announce(paneId, status === 'attention' ? `${pane.title} needs you` : `${pane.title} finished`, text)
     return
   }
@@ -93,28 +93,50 @@ export function onTerminalSignal(paneId: string, text: string) {
   announce(paneId, `${pane.title} needs attention`, text || 'The terminal rang its bell.')
 }
 
-/** The user submitted input to a Codex pane: it is working until it notifies again. */
+// Codex states set here need increasing sequence numbers even within one millisecond.
+let codexSequence = Date.now()
+/** Codex panes where the user pressed Enter since the last turn ended. */
+const codexSubmitted = new Set<string>()
+
+/** Codex also spins its title while it starts, so a spinner only counts after the user submits. */
 export function onAgentInput(paneId: string, data: string) {
-  const pane = findPane(paneId)?.pane
-  if (pane?.agentKind !== 'codex' || !data.includes('\r') || pane.agentActivity?.status === 'working') return
-  useTabStore.getState().setAgentActivity(paneId, { status: 'working', sequence: Date.now() })
+  if (data === '\r' && findPane(paneId)?.pane.agentKind === 'codex') codexSubmitted.add(paneId)
 }
 
-export async function launchAgent(kind: AgentKind, group?: 0 | 1) {
+/** Codex shows its state in the terminal title; see `codexTitleStatus`. */
+export function onTerminalTitle(paneId: string, title: string) {
   const store = useTabStore.getState()
-  const tabId = group === undefined ? store.activeTabId : store.groupActive[group]
+  const pane = findPane(paneId)?.pane
+  if (!pane) return
+  const titleStatus = codexTitleStatus(title)
+  if (pane.agentKind === 'codex') {
+    const current = pane.agentActivity?.status
+    const inTurn = current === 'working' || current === 'attention'
+    let next: AgentActivity['status'] | undefined = titleStatus === 'attention' ? 'attention' : undefined
+    if (titleStatus === 'working' && (inTurn || codexSubmitted.has(paneId))) next = 'working'
+    if (titleStatus === 'idle' && inTurn) next = 'finished'
+    if (next === 'finished') codexSubmitted.delete(paneId)
+    if (!next || next === current) return
+    store.setAgentActivity(paneId, { status: next, sequence: ++codexSequence })
+    if (next === 'finished' && paneInView(paneId)) store.seePane(paneId)
+    return
+  }
+  // Codex started by hand, locally or over SSH, asks for attention the same way.
+  if (!pane.agentDirectory && titleStatus === 'attention' && !pane.alert && !paneInView(paneId)) {
+    store.setPaneAlert(paneId, { at: Date.now(), text: 'Codex: action required' })
+    announce(paneId, `${pane.title} needs attention`, 'Codex is waiting for your approval.')
+  }
+}
+
+/** Ask for a project folder and start the agent there in a new tab. */
+export async function launchAgent(kind: AgentKind, group?: 0 | 1) {
   const ui = useUiStore.getState()
   try {
     const directory = await window.ternix.system.selectDirectory()
     if (!directory) return
     showTerminals()
     const folder = directory.split(/[\\/]/).filter(Boolean).at(-1) ?? directory
-    const opts = { protocol: 'local' as const, title: `${AGENT_LABELS[kind]} · ${folder}`, agentDirectory: directory, agentKind: kind, group }
-    if (tabId && (store.splitPane(tabId, 'h', opts) || store.splitPane(tabId, 'v', opts))) {
-      store.setActiveTab(tabId)
-    } else {
-      store.newTab(opts)
-    }
+    useTabStore.getState().newTab({ protocol: 'local', title: `${AGENT_LABELS[kind]} · ${folder}`, agentDirectory: directory, agentKind: kind, group })
   } catch (error) {
     ui.notify(error instanceof Error ? error.message : 'Could not open the project folder.', 'error')
   }
@@ -134,17 +156,14 @@ export function focusNextWaitingAgent() {
   focusPane(next.tabId, next.paneId)
 }
 
-/** Put every agent pane side by side in one tab, keeping their live sessions. */
-export function gatherAgents() {
-  const store = useTabStore.getState()
-  const ids = store.tabs.flatMap((t) => t.panes.filter((p) => p.agentDirectory).map((p) => p.id))
-  // Each terminal remounts in the new tab: keep its session alive and carry its scrollback.
+/** Move live panes into a new tab. Each terminal remounts there with its session and scrollback. */
+function movePanes(ids: string[], title: string) {
   for (const id of ids) {
     const text = paneActions(id)?.getBuffer?.()
     if (text) pendingScrollback.set(id, text)
     detachedPanes.add(id)
   }
-  const error = store.gatherPanes(ids, 'Agents')
+  const error = useTabStore.getState().movePanesToNewTab(ids, title)
   if (error) {
     for (const id of ids) {
       detachedPanes.delete(id)
@@ -154,4 +173,20 @@ export function gatherAgents() {
     return
   }
   showTerminals()
+}
+
+/** Put every agent pane side by side in one tab, keeping their live sessions. */
+export function gatherAgents() {
+  const ids = useTabStore.getState().tabs.flatMap((t) => t.panes.filter((p) => p.agentDirectory).map((p) => p.id))
+  if (ids.length < 2) {
+    useUiStore.getState().notify('Open at least two agents to gather them.')
+    return
+  }
+  movePanes(ids, 'Agents')
+}
+
+/** Undo a gather or a split: give one pane a tab of its own. */
+export function paneToNewTab(paneId: string) {
+  const pane = findPane(paneId)?.pane
+  if (pane) movePanes([paneId], pane.title)
 }

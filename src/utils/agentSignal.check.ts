@@ -1,6 +1,6 @@
 // Self-check for agent notification parsing and the workspace grid. Run: npx tsx src/utils/agentSignal.check.ts
 import assert from 'node:assert/strict'
-import { codexStatus, gridLayout, notificationText } from './agentSignal.ts'
+import { codexStatus, codexTitleStatus, gridLayout, notificationText } from './agentSignal.ts'
 
 assert.equal(notificationText(9, 'Build finished'), 'Build finished')
 assert.equal(notificationText(9, '4;1;50'), null, 'OSC 9;4 is a progress report')
@@ -24,5 +24,13 @@ assert.deepEqual(gridLayout(['a', 'b', 'c', 'd'], 3), [['a', 'b'], ['c', 'd']])
 assert.deepEqual(gridLayout(['a', 'b', 'c', 'd', 'e'], 3), [['a', 'b', 'c'], ['d', 'e']])
 assert.deepEqual(gridLayout(['a', 'b', 'c', 'd', 'e', 'f'], 3), [['a', 'b', 'c'], ['d', 'e', 'f']])
 assert.deepEqual(gridLayout(['a', 'b', 'c'], 2), [['a', 'b'], ['c']])
+
+assert.equal(codexTitleStatus('⠹ my-thread | ternix'), 'working')
+assert.equal(codexTitleStatus('⠏'), 'working')
+assert.equal(codexTitleStatus('[ ! ] Action Required | ternix'), 'attention')
+assert.equal(codexTitleStatus('[ . ] Action Required | ternix'), 'attention')
+assert.equal(codexTitleStatus('my-thread | ternix'), 'idle')
+assert.equal(codexTitleStatus('ternix'), 'idle')
+assert.equal(codexTitleStatus(''), 'idle')
 
 console.log('agentSignal: all checks passed')

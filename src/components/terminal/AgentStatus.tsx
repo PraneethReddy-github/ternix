@@ -1,15 +1,15 @@
-import { Check, Circle, CircleAlert, CircleDashed, Clock3, OctagonX } from 'lucide-react'
 import type { Pane } from '@shared/ui'
 import { agentStatus } from '@/hooks/agentActions'
+import { cn } from '@/utils/cn'
 
 const STATUS = {
-  attention: { label: 'Needs attention', icon: CircleAlert, color: 'text-warning', outline: 'ring-warning/60' },
-  failed: { label: 'Turn failed', icon: OctagonX, color: 'text-danger', outline: 'ring-danger/55' },
-  finished: { label: 'Turn finished', icon: Check, color: 'text-success', outline: 'ring-success/50' },
-  working: { label: 'Working', icon: Circle, color: 'text-sky-600 fill-sky-600', outline: 'ring-sky-500/40' },
-  idle: { label: 'Idle', icon: Circle, color: 'text-muted', outline: '' },
-  pending: { label: 'Ready', icon: Clock3, color: 'text-muted', outline: '' },
-  unavailable: { label: 'Agent unavailable', icon: CircleDashed, color: 'text-muted', outline: '' }
+  attention: { label: 'Needs you', dot: 'bg-warning', outline: 'ring-warning/60' },
+  failed: { label: 'Turn failed', dot: 'bg-danger', outline: 'ring-danger/55' },
+  finished: { label: 'Finished', dot: 'bg-success', outline: 'ring-success/50' },
+  working: { label: 'Working', dot: 'bg-sky-500 tx-pulse', outline: 'ring-sky-500/40' },
+  idle: { label: 'Idle', dot: 'bg-muted/60', outline: '' },
+  pending: { label: 'Ready', dot: 'bg-muted/60', outline: '' },
+  unavailable: { label: 'Agent unavailable', dot: 'border border-muted', outline: '' }
 }
 
 type Status = keyof typeof STATUS
@@ -25,12 +25,13 @@ export function agentOutline(pane: Pane): string | undefined {
   return status && STATUS[status].outline
 }
 
+/** A coloured dot for the state; `label` also writes the state out beside it. */
 export function AgentStatus({ status, label = false }: { status?: Status; label?: boolean }) {
   if (!status) return null
-  const { label: name, icon: Icon, color } = STATUS[status]
+  const { label: name, dot } = STATUS[status]
   return (
-    <span className="inline-flex min-w-0 items-center gap-1" title={name}>
-      <Icon aria-hidden="true" size={12} className={`shrink-0 ${color}`} />
+    <span className="inline-flex min-w-0 items-center gap-1.5" title={name}>
+      <span aria-hidden="true" className={cn('h-2 w-2 shrink-0 rounded-full', dot)} />
       <span className={label ? 'truncate text-[11px] text-text' : 'sr-only'}>{name}</span>
     </span>
   )

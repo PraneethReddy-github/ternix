@@ -26,3 +26,14 @@ export function gridLayout(ids: string[], maxCols: number): LayoutRows {
   const first = Math.ceil(ids.length / 2)
   return [ids.slice(0, first), ids.slice(first)]
 }
+
+/**
+ * Codex's state from its terminal title. By default the title starts with an "activity" item:
+ * a braille spinner frame while it works, `[ ! ] Action Required` (blinking to `[ . ]`) while
+ * it waits on the user, and nothing once idle (codex-rs/tui/src/chatwidget/status_surfaces.rs).
+ */
+export function codexTitleStatus(title: string): 'working' | 'attention' | 'idle' {
+  if (/\[ [!.] \] Action Required/.test(title)) return 'attention'
+  if (/(^|\s)[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏](\s|$)/.test(title)) return 'working'
+  return 'idle'
+}

@@ -52,12 +52,15 @@ export function claudeStatusEndpoint(): Promise<string> {
 }
 
 function statusFrom(input: unknown, current: AgentActivity['status']): AgentActivity['status'] | undefined {
-  if (!input || typeof input !== 'object' || 'agent_id' in input || !('hook_event_name' in input)) return
+  if (!input || typeof input !== 'object' || !('hook_event_name' in input)) return
+  // A subagent's approval still waits on the user in this pane, so it raises attention.
+  if (input.hook_event_name === 'Notification') {
+    return 'notification_type' in input && input.notification_type === 'permission_prompt' ? 'attention' : undefined
+  }
+  // Other subagent events describe work inside the main turn, not the turn itself.
+  if ('agent_id' in input) return
   switch (input.hook_event_name) {
     case 'UserPromptSubmit': return 'working'
-    case 'Notification':
-      if ('notification_type' in input && input.notification_type === 'permission_prompt') return 'attention'
-      break
     // The full batch has resolved. A single tool finishing could leave another approval pending.
     case 'PostToolBatch': return current === 'attention' ? 'working' : undefined
     case 'Stop': return 'finished'

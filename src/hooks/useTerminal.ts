@@ -14,7 +14,7 @@ import { ensureVaultUnlocked } from '@/utils/vaultGuard'
 import { isRebootNotice } from '@/utils/rebootDetect'
 import { formatDuration } from '@/utils/formatDuration'
 import { toXtermTheme } from '@/themes'
-import { onAgentActivity, onAgentInput, onTerminalSignal } from '@/hooks/agentActions'
+import { onAgentActivity, onAgentInput, onTerminalSignal, onTerminalTitle } from '@/hooks/agentActions'
 import { notificationText } from '@/utils/agentSignal'
 
 let audioCtx: AudioContext | null = null
@@ -236,6 +236,7 @@ export function useTerminal(pane: Pane): TerminalController {
         return true
       })
     }
+    term.onTitleChange((title) => onTerminalTitle(pane.id, title))
 
     let waiting = false
     let waitGen = 0 // bumped per wait, so callbacks from an earlier one can tell they're stale

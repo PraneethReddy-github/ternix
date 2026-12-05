@@ -6,8 +6,8 @@ import { cn } from '@/utils/cn'
 
 const VIEWS: { id: ActivityView; icon: typeof Server; label: string }[] = [
   { id: 'sessions', icon: Server, label: 'Sessions' },
-  { id: 'agents', icon: Bot, label: 'Agents' },
   { id: 'sftp', icon: FolderUp, label: 'SFTP' },
+  { id: 'agents', icon: Bot, label: 'Agents' },
   { id: 'snippets', icon: Code2, label: 'Snippets' },
   { id: 'tunnels', icon: Plug, label: 'Tunnels' },
   { id: 'recordings', icon: CircleDot, label: 'Recordings' },

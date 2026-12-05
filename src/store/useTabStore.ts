@@ -109,7 +109,7 @@ interface TabState {
    * ids in `detachedPanes` (and their scrollback in `pendingScrollback`), because each
    * terminal remounts. Returns an error message when they do not fit one tab.
    */
-  gatherPanes: (paneIds: string[], title: string) => string | null
+  movePanesToNewTab: (paneIds: string[], title: string) => string | null
 
   toggleBroadcast: (tabId: string) => void
   setBroadcastActive: (active: boolean) => void
@@ -443,11 +443,11 @@ export const useTabStore = create<TabState>((set, get) => ({
     return { tabs: s.tabs.map((t) => t === tab ? { ...t, panes: t.panes.map((p) => p === pane ? seen : p) } : t) }
   }),
 
-  gatherPanes: (paneIds, title) => {
+  movePanesToNewTab: (paneIds, title) => {
     const s = get()
     const ids = new Set(paneIds)
     const panes = s.tabs.flatMap((t) => t.panes.filter((p) => ids.has(p.id)))
-    if (panes.length < 2) return 'Open at least two panes to gather them.'
+    if (!panes.length) return 'Those panes are no longer open.'
     if (panes.length > maxPanesFor(s.tabs)) return `One tab holds up to ${maxPanesFor(s.tabs)} panes here.`
     const remaining = s.tabs.flatMap((t): Tab[] => {
       const left = t.panes.filter((p) => !ids.has(p.id))

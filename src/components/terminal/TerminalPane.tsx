@@ -10,7 +10,7 @@ import { useContextMenu } from '@/components/ui/ContextMenu'
 import { TerminalSearch } from './TerminalSearch'
 import { TerminalToolbar } from './TerminalToolbar'
 import { cn } from '@/utils/cn'
-import { agentStatus } from '@/hooks/agentActions'
+import { agentStatus, paneToNewTab } from '@/hooks/agentActions'
 import { AgentStatus, agentOutline } from './AgentStatus'
 
 export function TerminalPane({ tab, pane, active }: { tab: Tab; pane: Pane; active: boolean }) {
@@ -129,6 +129,7 @@ export function TerminalPane({ tab, pane, active }: { tab: Tab; pane: Pane; acti
       { separator: true },
       { label: 'Copy as HTML', onClick: copyAsHtml },
       { label: 'Find…', onClick: () => setSearchOpen(true) },
+      { label: 'Move pane to new tab', onClick: () => paneToNewTab(pane.id), disabled: tab.panes.length < 2 },
       { separator: true },
       { label: 'Clear', onClick: () => ctrl.clear() },
       { label: 'Reset', onClick: () => ctrl.terminal.current?.reset() }
