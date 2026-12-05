@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { SerializeAddon } from '@xterm/addon-serialize'
 import type { Pane, Tab } from '@shared/ui'
 import { useTerminal } from '@/hooks/useTerminal'
 import { registerPane } from '@/hooks/terminalRegistry'
@@ -27,20 +28,17 @@ export function TerminalPane({ tab, pane, active }: { tab: Tab; pane: Pane; acti
       toggleSearch: () => setSearchOpen((v) => !v),
       paste: (t) => ctrl.paste(t),
       getBuffer: () => {
-        // Plain-text snapshot of the last ~1000 buffer lines for tab tear-off.
-        // ponytail: colors/attributes are dropped; @xterm/addon-serialize would keep them.
+        // Last ~1000 lines for tab tear-off, with colors, attributes and the cursor
+        // position, so a prompt the shell redraws on resize overwrites itself.
         const term = ctrl.terminal.current
         if (!term) return ''
-        const buf = term.buffer.active
-        // Stop at the cursor so the new window's cursor sits where the shell left it. A
-        // trailing newline put it one line low, and the prompt redrawn on resize showed twice.
-        const cursorLine = buf.baseY + buf.cursorY
-        const lines: string[] = []
-        for (let i = Math.max(0, cursorLine - 1000); i < cursorLine; i++) {
-          lines.push(buf.getLine(i)?.translateToString(true) ?? '')
+        const serializer = new SerializeAddon()
+        term.loadAddon(serializer)
+        try {
+          return serializer.serialize({ scrollback: 1000 })
+        } finally {
+          serializer.dispose()
         }
-        lines.push(buf.getLine(cursorLine)?.translateToString(false, 0, buf.cursorX) ?? '')
-        return lines.join('\r\n')
       }
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
