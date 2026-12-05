@@ -1,6 +1,12 @@
+import { webContents } from 'electron'
+import { statSync } from 'node:fs'
+import { isAbsolute } from 'node:path'
 import type { SpawnOptions, SpawnResult } from '@shared/index'
-import { ConnectionManager } from './ConnectionManager'
+import { ConnectionManager, type TerminalBackend } from './ConnectionManager'
 import { PtyService } from './PtyService'
+import { claudeHooks, claudeStatusEndpoint } from './ClaudeAgent'
+import { AGENT_NAMES, agentCommand } from './agentLaunch'
+import { Bus } from './bus'
 import { SshService } from './SshService'
 import { TelnetService } from './TelnetService'
 import { SerialService } from './SerialService'
@@ -18,7 +24,17 @@ import { sessionsRepo, tunnelsRepo, settingsRepo } from '../db/repo'
  * with no window behind them (mobile), which must survive a window close.
  */
 export async function spawnTerminal(opts: SpawnOptions, owner: number | null): Promise<SpawnResult> {
-  const { tabId, sessionId, cols, rows } = opts
+  const { tabId, sessionId, cols, rows, agentDirectory } = opts
+  const agentKind = opts.agentKind ?? 'claude'
+  const agentName = AGENT_NAMES[agentKind]
+  let hookUrl: string | undefined
+  if (agentDirectory !== undefined) {
+    if (!agentName || owner == null || sessionId != null || typeof agentDirectory !== 'string' || !isAbsolute(agentDirectory)) {
+      throw new Error('Choose a local project folder to start an agent.')
+    }
+    if (agentKind === 'claude') hookUrl = await claudeStatusEndpoint()
+    if (!webContents.fromId(owner)) throw new Error(`The terminal window closed before ${agentName} started.`)
+  }
 
   // Tab tear-off adoption: the pane id already has a live connection spawned by
   // another window — transfer ownership and re-attach instead of reconnecting.
@@ -26,7 +42,28 @@ export async function spawnTerminal(opts: SpawnOptions, owner: number | null): P
   if (existing) {
     if (owner != null) ConnectionManager.setOwner(tabId, owner)
     ConnectionManager.pushStatus(tabId, 'connected')
-    return { tabId, protocol: existing.protocol, ok: true }
+    return { tabId, protocol: existing.protocol, ok: true, agentActivity: existing.getAgentActivity?.() }
+  }
+
+  if (agentDirectory) {
+    if (!statSync(agentDirectory, { throwIfNoEntry: false })?.isDirectory()) throw new Error('The project folder is unavailable.')
+    // Claude reports its state through hooks. Codex reports through OSC 9 notifications,
+    // which the renderer reads from the pane output.
+    const lease = hookUrl ? claudeHooks(hookUrl, (activity) => Bus.emit(`terminal:agent:${tabId}`, activity)) : undefined
+    const codexArgs = ['-c', 'tui.notifications=true', '-c', 'tui.notification_method="osc9"']
+    const { shell, args } = agentCommand(agentKind, lease?.args ?? codexArgs)
+    let backend: TerminalBackend | undefined
+    try {
+      backend = PtyService.spawn(tabId, cols, rows, { shell, args, cwd: agentDirectory, agent: { name: agentName, getActivity: lease?.getActivity, close: lease?.close } })
+      ConnectionManager.register(tabId, backend, agentName, 'localhost', null, owner, opts)
+      maybeAutoRecord(tabId, null, agentName, cols, rows)
+      return { tabId, protocol: 'local', ok: true, agentActivity: lease?.getActivity() }
+    } catch (error) {
+      lease?.close()
+      if (backend && ConnectionManager.get(tabId) === backend) ConnectionManager.kill(tabId)
+      else backend?.kill()
+      throw error
+    }
   }
 
   // Local shell when no sessionId.

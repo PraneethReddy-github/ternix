@@ -38,6 +38,7 @@ import type {
   ReleaseNotes
 } from './index'
 import type { TearoffPayload } from './ui'
+import type { AgentActivity } from './index'
 
 export interface TernixApi {
   groups: {
@@ -63,6 +64,7 @@ export interface TernixApi {
     onData(tabId: string, cb: (data: string) => void): () => void
     onExit(tabId: string, cb: (info: { code: number; reason?: string; clean?: boolean }) => void): () => void
     onStatus(tabId: string, cb: (status: { state: string; message?: string }) => void): () => void
+    onAgentActivity(tabId: string, cb: (activity: AgentActivity) => void): () => void
     onHostKeyPrompt(cb: (p: HostKeyPrompt) => void): () => void
     respondHostKey(tabId: string, decision: HostKeyDecision): void
     onKbInteractive(cb: (p: KeyboardInteractivePrompt) => void): () => void

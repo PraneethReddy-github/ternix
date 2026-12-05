@@ -4,6 +4,8 @@ import { useTabStore } from '@/store/useTabStore'
 import { useUiStore } from '@/store/useUiStore'
 import { ProtocolIcon } from '@/components/sidebar/ProtocolIcon'
 import { cn } from '@/utils/cn'
+import { agentStatus } from '@/hooks/agentActions'
+import { AgentStatus } from './AgentStatus'
 
 export function TerminalToolbar({ tab, pane, onFind }: { tab: Tab; pane: Pane; onFind: () => void }) {
   const toggleSftp = useUiStore((s) => s.toggleSftp)
@@ -33,9 +35,10 @@ export function TerminalToolbar({ tab, pane, onFind }: { tab: Tab; pane: Pane; o
   return (
     <div className="h-8 flex items-center gap-1 px-2 bg-surface border-b border-border text-[12px] shrink-0">
       <ProtocolIcon protocol={pane.protocol} size={13} />
-      <span className="text-text font-medium">{pane.title}</span>
+      <span className="truncate text-text font-medium" title={pane.title}>{pane.title}</span>
       {pane.host && <span className="text-muted">· {pane.host}</span>}
       <div className="flex-1" />
+      <AgentStatus status={agentStatus(pane)} label />
       <ToolBtn title="Disconnect" onClick={() => closePane(tab.id, pane.id)}>
         <Power size={14} />
       </ToolBtn>

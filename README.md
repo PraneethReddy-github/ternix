@@ -69,6 +69,15 @@ It ships as a native app for Linux (AppImage/deb) and Windows (NSIS installer/po
 - **Auto-reconnect** — a session that drops (server reboot, Wi-Fi, power cut) keeps its tab, shows a live status line in the terminal and logs back in once the server answers again; on by default, gives up after a configurable time. `Ctrl+C` stops waiting, `Ctrl+R` reconnects a dropped pane manually
 - The active pane is outlined when a tab holds more than one
 
+### 🤖 Coding Agents
+
+- **Start Claude Code or Codex** in a project folder from the **Agents** view, the `+` button's right-click menu, or the command palette. Each agent opens beside the current pane, or in a new tab when the tab is full.
+- **See every agent's state at a glance**: working, needs you, finished or failed, on the pane, its tab and in the Agents view. Claude Code reports through hooks that Ternix adds when it starts it; Codex reports through its terminal notifications.
+- **Any terminal can ask for attention**: a bell, or an OSC 9 / OSC 777 notification (`printf '\e]9;Build done\a'`), from a pane you are not looking at marks it until you open it. This covers agents started by hand and agents on SSH hosts. For Claude Code started that way, set `preferredNotifChannel` to `terminal_bell`.
+- **Desktop notifications** while Ternix is in the background; click one to jump to the pane.
+- **Next that needs you** in the status bar, the Agents view and the command palette cycles through the panes waiting on you.
+- **Gather all agents into one tab** to watch up to six of them side by side. Their sessions keep running while they move.
+
 ### ⌨️ Command Palette & Keybindings
 
 `Ctrl+P` opens a fuzzy palette over every saved session plus quick actions (new SSH session, new local shell, split, toggle sidebar, open SFTP, key vault, broadcast, settings, import/export).

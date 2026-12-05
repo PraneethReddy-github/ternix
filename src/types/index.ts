@@ -194,6 +194,16 @@ export interface SpawnOptions {
   cols: number
   rows: number
   localShell?: { shell?: string; args?: string[]; cwd?: string }
+  agentDirectory?: string
+  /** Which agent to start in `agentDirectory`. Defaults to Claude Code. */
+  agentKind?: AgentKind
+}
+
+export type AgentKind = 'claude' | 'codex'
+
+export interface AgentActivity {
+  status: 'pending' | 'working' | 'attention' | 'finished' | 'failed'
+  sequence: number
 }
 
 /** Why a spawn failed: the host may come back, a refused login won't, a cancelled prompt was the user's call. */
@@ -206,6 +216,7 @@ export interface SpawnResult {
   error?: string
   failure?: SpawnFailure
   banner?: string
+  agentActivity?: AgentActivity
 }
 
 export interface VncOpenResult {

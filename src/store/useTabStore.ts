@@ -1,6 +1,7 @@
 import { create } from 'zustand'
-import type { Protocol } from '@shared/index'
+import type { AgentActivity, AgentKind, Protocol } from '@shared/index'
 import type { Tab, Pane, ConnState, LayoutRows } from '@shared/ui'
+import { gridLayout } from '@/utils/agentSignal'
 import { useSftpStore } from './useSftpStore'
 
 function uuid(): string {
@@ -57,6 +58,8 @@ interface NewTabOpts {
   /** Local shells only: pin this pane to a specific shell (see `Pane.shell`). */
   shell?: string
   shellArgs?: string[]
+  agentDirectory?: string
+  agentKind?: AgentKind
 }
 
 interface TabState {
@@ -90,13 +93,23 @@ interface TabState {
   /** Add a torn-off tab from another window, reusing its live pane ids. */
   adoptTab: (tab: Tab) => void
 
-  splitPane: (tabId: string, dir: 'h' | 'v') => void
+  splitPane: (tabId: string, dir: 'h' | 'v', opts?: NewTabOpts) => boolean
   closePane: (tabId: string, paneId: string) => void
   setActivePane: (tabId: string, paneId: string) => void
   /** Persist dragged pane sizes. Fractions per row / per column-within-row, each summing to 1. */
   setPaneFr: (tabId: string, fr: { rowFr?: number[]; colFr?: number[][] }) => void
   setPaneState: (paneId: string, state: ConnState, message?: string) => void
   setPaneRecording: (paneId: string, recording: boolean) => void
+  setAgentActivity: (paneId: string, activity: AgentActivity) => void
+  setPaneAlert: (paneId: string, alert: { at: number; text: string }) => void
+  /** The user looked at the pane: clear its alert and mark a finished agent turn as seen. */
+  seePane: (paneId: string) => void
+  /**
+   * Move these live panes into one new tab, laid out as a grid. Callers must first put the
+   * ids in `detachedPanes` (and their scrollback in `pendingScrollback`), because each
+   * terminal remounts. Returns an error message when they do not fit one tab.
+   */
+  gatherPanes: (paneIds: string[], title: string) => string | null
 
   toggleBroadcast: (tabId: string) => void
   setBroadcastActive: (active: boolean) => void
@@ -115,7 +128,9 @@ function makePane(opts?: NewTabOpts): Pane {
     state: 'connecting',
     recording: false,
     shell: opts?.shell,
-    shellArgs: opts?.shellArgs
+    shellArgs: opts?.shellArgs,
+    agentDirectory: opts?.agentDirectory,
+    agentKind: opts?.agentKind
   }
 }
 
@@ -360,24 +375,17 @@ export const useTabStore = create<TabState>((set, get) => ({
       groupActive: { ...s.groupActive, 0: tab.id }
     })),
 
-  splitPane: (tabId, dir) =>
-    set((s) => ({
-      tabs: s.tabs.map((t) => {
-        if (t.id !== tabId || t.panes.length >= maxPanesFor(s.tabs)) return t
-        const active = t.panes.find((p) => p.id === t.activePaneId)
-        const pane = makePane({
-          sessionId: active?.sessionId,
-          protocol: active?.protocol,
-          title: active?.title,
-          host: active?.host,
-          shell: active?.shell,
-          shellArgs: active?.shellArgs
-        })
-        const layout = insertPane(t.layout, t.activePaneId, pane.id, dir, maxColsFor(s.tabs))
-        if (!layout) return t
-        return { ...t, panes: [...t.panes, pane], activePaneId: pane.id, layout }
-      })
-    })),
+  splitPane: (tabId, dir, opts) => {
+    const { tabs } = get()
+    const tab = tabs.find((t) => t.id === tabId)
+    if (!tab || tab.panes.length >= maxPanesFor(tabs)) return false
+    const active = tab.panes.find((p) => p.id === tab.activePaneId)
+    const pane = makePane(opts ?? (active?.agentDirectory ? undefined : active))
+    const layout = insertPane(tab.layout, tab.activePaneId, pane.id, dir, maxColsFor(tabs))
+    if (!layout) return false
+    set({ tabs: tabs.map((t) => t === tab ? { ...t, panes: [...t.panes, pane], activePaneId: pane.id, layout } : t) })
+    return true
+  },
 
   closePane: (tabId, paneId) => {
     killPane(paneId)
@@ -410,6 +418,64 @@ export const useTabStore = create<TabState>((set, get) => ({
     set((s) => ({
       tabs: s.tabs.map((t) => ({ ...t, panes: t.panes.map((p) => (p.id === paneId ? { ...p, recording } : p)) }))
     })),
+
+  setAgentActivity: (paneId, agentActivity) => set((s) => {
+    const tab = s.tabs.find((t) => t.panes.some((p) => p.id === paneId))
+    const pane = tab?.panes.find((p) => p.id === paneId)
+    if (!pane?.agentDirectory || (pane.agentActivity?.sequence ?? -1) >= agentActivity.sequence) return s
+    return { tabs: s.tabs.map((t) => t === tab ? { ...t, panes: t.panes.map((p) => p === pane ? { ...p, agentActivity } : p) } : t) }
+  }),
+
+  setPaneAlert: (paneId, alert) =>
+    set((s) => ({
+      tabs: s.tabs.map((t) => t.panes.some((p) => p.id === paneId)
+        ? { ...t, panes: t.panes.map((p) => (p.id === paneId ? { ...p, alert } : p)) }
+        : t)
+    })),
+
+  seePane: (paneId) => set((s) => {
+    const tab = s.tabs.find((t) => t.panes.some((p) => p.id === paneId))
+    const pane = tab?.panes.find((p) => p.id === paneId)
+    if (!pane) return s
+    const unseenTurn = pane.agentActivity?.status === 'finished' && pane.seenAgentTurn !== pane.agentActivity.sequence
+    if (!unseenTurn && !pane.alert) return s
+    const seen = { ...pane, alert: undefined, seenAgentTurn: unseenTurn ? pane.agentActivity!.sequence : pane.seenAgentTurn }
+    return { tabs: s.tabs.map((t) => t === tab ? { ...t, panes: t.panes.map((p) => p === pane ? seen : p) } : t) }
+  }),
+
+  gatherPanes: (paneIds, title) => {
+    const s = get()
+    const ids = new Set(paneIds)
+    const panes = s.tabs.flatMap((t) => t.panes.filter((p) => ids.has(p.id)))
+    if (panes.length < 2) return 'Open at least two panes to gather them.'
+    if (panes.length > maxPanesFor(s.tabs)) return `One tab holds up to ${maxPanesFor(s.tabs)} panes here.`
+    const remaining = s.tabs.flatMap((t): Tab[] => {
+      const left = t.panes.filter((p) => !ids.has(p.id))
+      if (left.length === t.panes.length) return [t]
+      if (!left.length) return []
+      return [{
+        ...t,
+        panes: left,
+        layout: t.layout.map((row) => row.filter((id) => !ids.has(id))).filter((row) => row.length),
+        activePaneId: left.some((p) => p.id === t.activePaneId) ? t.activePaneId : left[0].id,
+        rowFr: undefined,
+        colFr: undefined
+      }]
+    })
+    const tab: Tab = {
+      id: uuid(),
+      title,
+      color: null,
+      layout: gridLayout(panes.map((p) => p.id), maxColsFor(s.tabs)),
+      panes,
+      activePaneId: panes[0].id,
+      broadcast: false,
+      group: 0
+    }
+    const next = afterRemoval(s, [...remaining, tab])
+    set({ ...next, activeTabId: tab.id, groupActive: { ...next.groupActive, 0: tab.id } })
+    return null
+  },
 
   toggleBroadcast: (tabId) => set((s) => ({ tabs: s.tabs.map((t) => (t.id === tabId ? { ...t, broadcast: !t.broadcast } : t)) })),
   setBroadcastActive: (broadcastActive) => set({ broadcastActive }),

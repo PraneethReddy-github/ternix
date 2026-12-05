@@ -1,4 +1,4 @@
-import { Server, FolderUp, Code2, Plug, CircleDot, Settings, Search, KeyRound, Sun, Moon, Activity, Smartphone } from 'lucide-react'
+import { Server, FolderUp, Code2, Plug, CircleDot, Settings, Search, KeyRound, Sun, Moon, Activity, Smartphone, Bot } from 'lucide-react'
 import type { ActivityView } from '@shared/ui'
 import { useUiStore } from '@/store/useUiStore'
 import { useThemeStore } from '@/store/useThemeStore'
@@ -6,6 +6,7 @@ import { cn } from '@/utils/cn'
 
 const VIEWS: { id: ActivityView; icon: typeof Server; label: string }[] = [
   { id: 'sessions', icon: Server, label: 'Sessions' },
+  { id: 'agents', icon: Bot, label: 'Agents' },
   { id: 'sftp', icon: FolderUp, label: 'SFTP' },
   { id: 'snippets', icon: Code2, label: 'Snippets' },
   { id: 'tunnels', icon: Plug, label: 'Tunnels' },

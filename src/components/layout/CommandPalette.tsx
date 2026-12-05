@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Server, TerminalSquare, Command, Code2, Settings, KeyRound, SplitSquareHorizontal, Smartphone } from 'lucide-react'
+import { CircleAlert, Server, TerminalSquare, Command, Code2, Settings, KeyRound, SplitSquareHorizontal, Smartphone } from 'lucide-react'
 import { useUiStore } from '@/store/useUiStore'
 import { useSessionStore } from '@/store/useSessionStore'
 import { useTabStore } from '@/store/useTabStore'
 import { connectSession } from '@/components/sidebar/SessionCard'
 import { moveToGroup } from '@/components/layout/TabBar'
 import { fuzzyScore } from '@/utils/fuzzy'
+import { focusNextWaitingAgent, gatherAgents, launchAgent } from '@/hooks/agentActions'
 
 interface Item {
   id: string
@@ -37,6 +38,10 @@ export function CommandPalette() {
     () => [
       { id: 'a.newSsh', label: 'New SSH session', icon: <Server size={15} />, run: () => openDialog({ kind: 'newSession' }) },
       { id: 'a.newLocal', label: 'New local shell', icon: <TerminalSquare size={15} />, run: () => useTabStore.getState().newTab({ protocol: 'local', title: 'Local Shell' }) },
+      { id: 'a.newAgent', label: 'New agent · Claude Code', icon: <TerminalSquare size={15} />, run: () => { void launchAgent('claude') } },
+      { id: 'a.newCodex', label: 'New agent · Codex', icon: <TerminalSquare size={15} />, run: () => { void launchAgent('codex') } },
+      { id: 'a.gatherAgents', label: 'Gather all agents into one tab', icon: <SplitSquareHorizontal size={15} />, run: gatherAgents },
+      { id: 'a.nextAgent', label: 'Next agent needing attention', icon: <CircleAlert size={15} />, run: focusNextWaitingAgent },
       { id: 'a.splitRight', label: 'Split terminal right', icon: <SplitSquareHorizontal size={15} />, run: () => { const t = useTabStore.getState(); t.activeTabId && t.splitPane(t.activeTabId, 'h') } },
       { id: 'a.splitDown', label: 'Split terminal down', icon: <SplitSquareHorizontal size={15} />, run: () => { const t = useTabStore.getState(); t.activeTabId && t.splitPane(t.activeTabId, 'v') } },
       { id: 'a.splitTab', label: 'Move tab to right group (side-by-side tabs)', icon: <SplitSquareHorizontal size={15} />, run: () => { const t = useTabStore.getState(); if (t.activeTabId) moveToGroup(t.activeTabId, 1) } },

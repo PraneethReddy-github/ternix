@@ -1,5 +1,6 @@
 import { createRequire } from 'node:module'
 import os from 'node:os'
+import type { AgentActivity } from '@shared/index'
 import { ConnectionManager, type TerminalBackend } from './ConnectionManager'
 
 const nodeRequire = createRequire(import.meta.url)
@@ -11,6 +12,8 @@ export interface LocalShellOptions {
   args?: string[]
   cwd?: string
   env?: Record<string, string>
+  /** Set when the pane runs a coding agent instead of a shell. */
+  agent?: { name: string; getActivity?: () => AgentActivity; close?: () => void }
 }
 
 function defaultShell(): { shell: string; args: string[] } {
@@ -36,7 +39,11 @@ class PtyServiceImpl {
     })
 
     proc.onData((data) => ConnectionManager.pushData(tabId, data))
-    proc.onExit(({ exitCode }) => ConnectionManager.pushExit(tabId, exitCode, 'shell exited', true))
+    proc.onExit(({ exitCode }) => {
+      opts.agent?.close?.()
+      const reason = opts.agent ? `${opts.agent.name} exited with code ${exitCode}` : 'shell exited'
+      ConnectionManager.pushExit(tabId, exitCode, reason, !opts.agent || exitCode === 0)
+    })
 
     const backend: TerminalBackend = {
       protocol: 'local',
@@ -49,12 +56,14 @@ class PtyServiceImpl {
         }
       },
       kill: () => {
+        opts.agent?.close?.()
         try {
           proc.kill()
         } catch {
           /* ignore */
         }
-      }
+      },
+      getAgentActivity: opts.agent?.getActivity
     }
 
     ConnectionManager.pushStatus(tabId, 'connected')

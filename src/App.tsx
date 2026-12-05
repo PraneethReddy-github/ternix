@@ -42,9 +42,10 @@ export default function App() {
     return useTabStore.subscribe((state) => {
       if (isTearoffWindow) return
       const snap = JSON.stringify(
-        state.tabs.map((t) => {
-          const p = t.panes.find((x) => x.id === t.activePaneId) ?? t.panes[0]
-          return { sessionId: p?.sessionId ?? null, protocol: p?.protocol ?? 'local', title: t.title }
+        state.tabs.flatMap((t) => {
+          const panes = t.panes.filter((p) => !p.agentDirectory)
+          const p = panes.find((x) => x.id === t.activePaneId) ?? panes[0]
+          return p ? [{ sessionId: p.sessionId, protocol: p.protocol, title: t.title }] : []
         })
       )
       if (snap === last) return

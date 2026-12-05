@@ -11,6 +11,8 @@ import { paneActions } from '@/hooks/terminalRegistry'
 import { cn } from '@/utils/cn'
 import type { Tab } from '@shared/ui'
 import type { ShellProfile } from '@shared/index'
+import { launchAgent } from '@/hooks/agentActions'
+import { AgentStatus, tabAgentStatus } from '@/components/terminal/AgentStatus'
 
 /**
  * How stale the last in-window dragover may be at dragend and still count as "dropped
@@ -160,22 +162,18 @@ export function TabBar({ group = 0 }: { group?: 0 | 1 }) {
     else newTab({ protocol: 'local', title: 'Local Shell', group })
   }
 
-  // Windows Terminal-style shell picker. Nothing detected (or detection failed) ⇒ the
-  // right-click just opens a normal new tab rather than showing an empty menu.
+  // Keep the normal tab click, with shell and agent choices in the context menu.
   const handleNewTabMenu = (e: React.MouseEvent) => {
     if (shownId) setActive(shownId)
-    if (!shells.length) {
-      e.preventDefault()
-      handleNewTab()
-      return
-    }
-    open(
-      e,
-      shells.map((p) => ({
+    open(e, [
+      ...(shells.length ? shells.map((p) => ({
         label: p.name,
         onClick: () => newTab({ protocol: 'local', title: p.name, group, shell: p.shell, shellArgs: p.args })
-      }))
-    )
+      })) : [{ label: 'New tab', onClick: handleNewTab }]),
+      { separator: true },
+      { label: 'New agent · Claude Code…', onClick: () => { void launchAgent('claude', group) } },
+      { label: 'New agent · Codex…', onClick: () => { void launchAgent('codex', group) } }
+    ])
   }
 
   return (
@@ -275,7 +273,7 @@ export function TabBar({ group = 0 }: { group?: 0 | 1 }) {
       )}
       <button
         className="shrink-0 px-3 text-muted hover:text-text hover:bg-surface-2 border-l border-border"
-        title="New tab (right-click to choose a shell)"
+        title="New tab (right-click for shells and agents)"
         onClick={handleNewTab}
         onContextMenu={handleNewTabMenu}
       >
@@ -318,8 +316,10 @@ function openSessionInNewTab(tab: Tab) {
   useTabStore.getState().newTab({
     sessionId: pane?.sessionId ?? null,
     protocol: pane?.protocol ?? 'local',
-    title: tab.title,
+    title: pane?.agentDirectory ? pane.title : tab.title,
     host: pane?.host ?? null,
+    agentDirectory: pane?.agentDirectory,
+    agentKind: pane?.agentKind,
     color: tab.color,
     after: tab.id,
     group: tab.group ?? 0
@@ -378,6 +378,7 @@ function TabItem({
       )}
       {tab.color && <span className="w-2 h-2 rounded-full shrink-0" style={{ background: tab.color }} />}
       {tab.broadcast && <span className="w-1.5 h-1.5 rounded-full bg-warning tx-pulse shrink-0" title="Broadcast on" />}
+      <AgentStatus status={tabAgentStatus(tab.panes)} />
       <span className={cn('truncate flex-1 text-[12px]', disconnected && 'line-through opacity-60')}>{tab.title}</span>
       <button
         className="opacity-0 group-hover:opacity-100 text-muted hover:text-text shrink-0"

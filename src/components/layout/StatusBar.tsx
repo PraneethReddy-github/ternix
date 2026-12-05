@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Radio, ArrowDownUp, Lock, Cpu, MemoryStick, Network, HardDrive } from 'lucide-react'
+import { Radio, ArrowDownUp, Lock, Cpu, MemoryStick, Network, HardDrive, CircleAlert } from 'lucide-react'
 import { useTabStore } from '@/store/useTabStore'
 import { useTransferStore } from '@/store/useTransferStore'
 import { useSettingsStore } from '@/store/useSettingsStore'
@@ -8,6 +8,7 @@ import { useStatsStore } from '@/store/useStatsStore'
 import { ProtocolIcon } from '@/components/sidebar/ProtocolIcon'
 import { formatSpeed } from '@/utils/formatBytes'
 import { cn } from '@/utils/cn'
+import { agentStatus, focusNextWaitingAgent } from '@/hooks/agentActions'
 
 function fmtBytes(bytes: number): string {
   if (bytes >= 1e9) return (bytes / 1e9).toFixed(2) + ' GB'
@@ -35,6 +36,7 @@ export function StatusBar() {
     return tab?.panes.find((p) => p.id === tab.activePaneId) ?? null
   })
   const broadcastTab = useTabStore((s) => s.tabs.find((t) => t.id === s.activeTabId)?.broadcast)
+  const waitingAgents = useTabStore((s) => s.tabs.reduce((count, tab) => count + tab.panes.filter((p) => agentStatus(p) === 'attention').length, 0))
   const speed = useTransferStore((s) => s.totalSpeed())
   const activeTransfers = useTransferStore((s) => s.active().filter((t) => t.status === 'active').length)
   const showClock = useSettingsStore((s) => s.getBool('appearance.showClock'))
@@ -142,6 +144,16 @@ export function StatusBar() {
 
       {/* Right: transfers, dims, clock, lock */}
       <div className="flex items-center gap-3">
+        {waitingAgents > 0 && (
+          <button
+            className="flex shrink-0 items-center gap-1 rounded-input px-1 text-text hover:bg-surface-2 focus-visible:outline focus-visible:outline-accent"
+            onClick={focusNextWaitingAgent}
+            title="Next agent needing attention"
+            aria-label={`Next agent needing attention (${waitingAgents} waiting)`}
+          >
+            <CircleAlert size={12} className="text-warning" aria-hidden="true" /> {waitingAgents} waiting
+          </button>
+        )}
         {broadcastTab && (
           <span className="flex items-center gap-1 text-warning">
             <Radio size={11} /> Broadcast

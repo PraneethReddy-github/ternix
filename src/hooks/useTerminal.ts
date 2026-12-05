@@ -14,6 +14,8 @@ import { ensureVaultUnlocked } from '@/utils/vaultGuard'
 import { isRebootNotice } from '@/utils/rebootDetect'
 import { formatDuration } from '@/utils/formatDuration'
 import { toXtermTheme } from '@/themes'
+import { onAgentActivity, onAgentInput, onTerminalSignal } from '@/hooks/agentActions'
+import { notificationText } from '@/utils/agentSignal'
 
 let audioCtx: AudioContext | null = null
 /** Short terminal bell tone via WebAudio (no asset needed). */
@@ -223,7 +225,17 @@ export function useTerminal(pane: Pane): TerminalController {
       } else if (mode === 'audio') {
         playBeep()
       }
+      onTerminalSignal(pane.id, '')
     })
+
+    // Desktop notifications from programs in the pane (Codex, build scripts, `printf '\e]9;done\a'`).
+    for (const code of [9, 777] as const) {
+      term.parser.registerOscHandler(code, (data) => {
+        const text = notificationText(code, data)
+        if (text !== null) onTerminalSignal(pane.id, text)
+        return true
+      })
+    }
 
     let waiting = false
     let waitGen = 0 // bumped per wait, so callbacks from an earlier one can tell they're stale
@@ -246,6 +258,7 @@ export function useTerminal(pane: Pane): TerminalController {
         return
       }
       typedSinceReconnect = true
+      onAgentInput(pane.id, data)
       window.ternix.terminal.write(pane.id, data)
     })
 
@@ -261,6 +274,7 @@ export function useTerminal(pane: Pane): TerminalController {
       if (waiting && state !== 'connected') return
       setPaneState(pane.id, state as any, message)
     })
+    const offAgent = pane.agentDirectory && window.ternix.terminal.onAgentActivity(pane.id, (activity) => onAgentActivity(pane.id, activity))
 
     const failed = (msg: string) => {
       term.writeln(`\r\n\x1b[31m${msg}\x1b[0m`)
@@ -428,7 +442,7 @@ export function useTerminal(pane: Pane): TerminalController {
               ? { shell: fallback }
               : undefined
       window.ternix.terminal
-        .spawn({ tabId: pane.id, sessionId: pane.sessionId, cols: term.cols, rows: term.rows, localShell })
+        .spawn({ tabId: pane.id, sessionId: pane.sessionId, cols: term.cols, rows: term.rows, localShell, agentDirectory: pane.agentDirectory, agentKind: pane.agentKind })
         .then((res) => {
           if (isDisposed) {
             if (res.ok && !handedOff) window.ternix.terminal.kill(pane.id).catch(() => { })
@@ -437,6 +451,7 @@ export function useTerminal(pane: Pane): TerminalController {
           if (!res.ok) {
             fail(res.error ?? 'Connection failed', res.failure)
           } else {
+            if (res.agentActivity) useTabStore.getState().setAgentActivity(pane.id, res.agentActivity)
             // A fit during connection setup could not reach the backend.
             sendGeometry(term)
             geometryReady = true
@@ -449,7 +464,7 @@ export function useTerminal(pane: Pane): TerminalController {
               .catch(() => { })
           }
         })
-        .catch((err) => fail(err.message))
+        .catch((err) => { if (!isDisposed) fail(err.message) })
     }
 
     const handleExit = (reason?: string, clean?: boolean, code = 0) => {
@@ -522,6 +537,7 @@ export function useTerminal(pane: Pane): TerminalController {
       inputDisposable.dispose()
       offData()
       offStatus()
+      if (offAgent) offAgent()
       offExit()
       if (!handedOff) window.ternix.terminal.kill(pane.id).catch(() => { })
       term.dispose()

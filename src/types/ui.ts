@@ -1,4 +1,4 @@
-import type { Protocol } from './index'
+import type { AgentActivity, AgentKind, Protocol } from './index'
 
 export type ConnState = 'idle' | 'connecting' | 'connected' | 'disconnected' | 'error' | 'reconnecting' | 'rebooting'
 
@@ -14,6 +14,12 @@ export interface Pane {
   recording: boolean
   shell?: string
   shellArgs?: string[]
+  agentDirectory?: string
+  agentKind?: AgentKind
+  /** Last bell or terminal notification seen while the pane was out of view. Cleared when looked at. */
+  alert?: { at: number; text: string }
+  agentActivity?: AgentActivity
+  seenAgentTurn?: number
 }
 
 export type LayoutRows = string[][]
@@ -38,7 +44,7 @@ export interface TearoffPayload {
   scrollback: Record<string, string>
 }
 
-export type ActivityView = 'sessions' | 'sftp' | 'snippets' | 'tunnels' | 'recordings' | 'settings' | 'search' | 'monitor' | 'phone'
+export type ActivityView = 'sessions' | 'sftp' | 'snippets' | 'tunnels' | 'recordings' | 'settings' | 'search' | 'monitor' | 'phone' | 'agents'
 
 export interface SettingsMap {
   [key: string]: string

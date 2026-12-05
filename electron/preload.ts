@@ -40,6 +40,7 @@ const api: TernixApi = {
     onData: (tabId, cb) => subscribe(`terminal:data:${tabId}`, cb),
     onExit: (tabId, cb) => subscribe(`terminal:exit:${tabId}`, cb),
     onStatus: (tabId, cb) => subscribe(`terminal:status:${tabId}`, cb),
+    onAgentActivity: (tabId, cb) => subscribe(`terminal:agent:${tabId}`, cb),
     onHostKeyPrompt: (cb) => subscribe('terminal:hostkey', cb),
     respondHostKey: (tabId, decision) => ipcRenderer.send('terminal:hostkey:respond', tabId, decision),
     onKbInteractive: (cb) => subscribe('terminal:kbi', cb),

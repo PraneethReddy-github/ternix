@@ -1,5 +1,5 @@
 import type { Client as SshClient } from 'ssh2'
-import type { Protocol } from '@shared/index'
+import type { AgentActivity, Protocol } from '@shared/index'
 import { Bus } from './bus'
 import { logRepo } from '../db/repo'
 
@@ -9,6 +9,7 @@ export interface TerminalBackend {
   write(data: string): void
   resize(cols: number, rows: number): void
   kill(): void
+  getAgentActivity?(): AgentActivity
   /** SSH-only: the underlying ssh2 client, reused by SFTP and tunnels. */
   getSshClient?(): SshClient | null
   /** Optional latency probe in ms. */

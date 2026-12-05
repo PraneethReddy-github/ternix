@@ -10,6 +10,8 @@ import { useContextMenu } from '@/components/ui/ContextMenu'
 import { TerminalSearch } from './TerminalSearch'
 import { TerminalToolbar } from './TerminalToolbar'
 import { cn } from '@/utils/cn'
+import { agentStatus } from '@/hooks/agentActions'
+import { AgentStatus, agentOutline } from './AgentStatus'
 
 export function TerminalPane({ tab, pane, active }: { tab: Tab; pane: Pane; active: boolean }) {
   const ctrl = useTerminal(pane)
@@ -19,6 +21,11 @@ export function TerminalPane({ tab, pane, active }: { tab: Tab; pane: Pane; acti
   const showToolbar = useSettingsStore((s) => !s.getBool('appearance.compactMode'))
   const notify = useUiStore((s) => s.notify)
   const { open, element } = useContextMenu()
+  const status = agentStatus(pane)
+  const outline = agentOutline(pane)
+  const seeTurn = () => useTabStore.getState().seePane(pane.id)
+  // A finished turn or a bell nobody has looked at yet; focusing the pane clears it.
+  const unseen = status === 'finished' || !!pane.alert
 
   // Register pane actions for global shortcuts.
   useEffect(() => {
@@ -141,9 +148,18 @@ export function TerminalPane({ tab, pane, active }: { tab: Tab; pane: Pane; acti
       onMouseDown={() => {
         setActivePane(tab.id, pane.id)
         ctrl.focus()
+        if (unseen) seeTurn()
+      }}
+      onFocusCapture={() => {
+        if (unseen && document.hasFocus() && document.activeElement === ctrl.terminal.current?.textarea) seeTurn()
       }}
     >
-      {showToolbar && <TerminalToolbar tab={tab} pane={pane} onFind={() => setSearchOpen(true)} />}
+      {showToolbar ? <TerminalToolbar tab={tab} pane={pane} onFind={() => setSearchOpen(true)} /> : status && (
+        <div className="h-6 shrink-0 flex items-center justify-between gap-2 px-2 bg-surface border-b border-border">
+          <span className="truncate text-[11px] text-text" title={pane.title}>{pane.title}</span>
+          <AgentStatus status={status} label />
+        </div>
+      )}
       <div
         className="relative flex-1 min-h-0 bg-bg"
         onContextMenu={onContext}
@@ -155,6 +171,7 @@ export function TerminalPane({ tab, pane, active }: { tab: Tab; pane: Pane; acti
         }}
       >
         <div ref={ctrl.containerRef} className="absolute inset-1.5" />
+        {outline && <div aria-hidden="true" className={cn('absolute inset-0 pointer-events-none ring-1 ring-inset', outline)} />}
         {pane.recording && (
           <div className="absolute top-1.5 right-2.5 z-10 flex items-center gap-1 rounded bg-danger/90 px-1.5 py-0.5 text-[10px] font-semibold text-white pointer-events-none" title="This session is being recorded">
             <span className="w-1.5 h-1.5 rounded-full bg-white tx-pulse" /> REC

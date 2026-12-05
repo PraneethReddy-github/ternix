@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { Radio, Send, X } from 'lucide-react'
 import { useTabStore } from '@/store/useTabStore'
 
-/** Floating input shown while any tab has broadcast enabled. Sends keystrokes to every
- *  pane of every broadcast-enabled tab at once. */
+/** Floating input shown while any tab has broadcast enabled. Sends keystrokes to regular
+ *  terminals, keeping agent approvals isolated in their own panes. */
 export function BroadcastBar() {
   const tabs = useTabStore((s) => s.tabs)
   const broadcastTabs = tabs.filter((t) => t.broadcast)
@@ -11,7 +11,7 @@ export function BroadcastBar() {
   const [value, setValue] = useState('')
 
   if (broadcastTabs.length === 0) return null
-  const paneIds = broadcastTabs.flatMap((t) => t.panes.map((p) => p.id))
+  const paneIds = broadcastTabs.flatMap((t) => t.panes.filter((p) => !p.agentDirectory).map((p) => p.id))
 
   const send = (data: string) => window.ternix.broadcast.write(paneIds, data)
 
@@ -20,10 +20,11 @@ export function BroadcastBar() {
       <div className="flex items-center gap-2 bg-surface border-2 border-warning rounded-panel px-3 py-2 shadow-2xl">
         <Radio size={16} className="text-warning tx-pulse" />
         <span className="text-[11px] text-warning whitespace-nowrap">
-          Broadcasting to {paneIds.length} pane{paneIds.length > 1 ? 's' : ''}
+          {paneIds.length ? `Broadcasting to ${paneIds.length} pane${paneIds.length === 1 ? '' : 's'}` : 'No regular terminals selected'}
         </span>
         <input
           autoFocus
+          disabled={!paneIds.length}
           value={value}
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={(e) => {
@@ -35,7 +36,7 @@ export function BroadcastBar() {
           placeholder="Type a command to send to all selected sessions…"
           className="flex-1 bg-bg border border-border rounded-input px-2 py-1 text-[13px] text-text"
         />
-        <button className="text-muted hover:text-text" title="Send" onClick={() => { send(value + '\r'); setValue('') }}>
+        <button disabled={!paneIds.length} className="text-muted hover:text-text disabled:opacity-40" title="Send" onClick={() => { send(value + '\r'); setValue('') }}>
           <Send size={15} />
         </button>
         <button
