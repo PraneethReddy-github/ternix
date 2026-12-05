@@ -16,18 +16,21 @@ jobs:
     name: Build · Windows
     runs-on: windows-2022
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: 'npm'
       - run: pip install setuptools
-      - run: npm install
+      - run: npm ci
       - name: Build Windows
-        env:
-          GH_TOKEN: ''
         run: npm run build:win -- --publish never
-      - uses: actions/upload-artifact@v4
+      - name: Smoke-test Windows build
+        shell: bash
+        env:
+          ELECTRON_RUN_AS_NODE: '1'
+        run: timeout 60s dist-electron/win/win-unpacked/Ternix.exe scripts/smoke-native.cjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: test-windows
           path: dist-electron/win/*.exe
@@ -38,23 +41,21 @@ jobs:
     name: Build · Linux
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: 'npm'
       - run: sudo apt-get update -y && sudo apt-get install -y libsecret-1-dev libudev-dev rpm libarchive-tools xvfb xauth xdotool
       - run: npm ci
       - name: Build Linux
-        env:
-          GH_TOKEN: ''
         run: npm run build:linux -- --publish never
       - name: Smoke-test Linux packages
         run: |
           sudo apt-get install -y "$PWD"/dist-electron/linux/*.deb
           xvfb-run -a bash scripts/smoke-linux.sh /opt/Ternix/ternix
           xvfb-run -a bash scripts/smoke-linux.sh dist-electron/linux/*.AppImage
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: test-linux
           path: |
@@ -74,4 +75,4 @@ jobs:
           echo "   test-windows → .exe installer"
           echo "   test-linux   → .AppImage / .deb"
           echo ""
-          echo "👉 To release: git tag v<ver> && git push origin v<ver>"
+          echo "👉 To release: bump package.json, git tag v<ver> && git push origin v<ver>, then publish the draft release"

@@ -22,6 +22,35 @@ const DRAG_OUT_MS = 250
 // Capture phase: xterm and the pane grid stop some of these before they reach the window.
 window.addEventListener('dragover', () => { if (tabDrag.id) tabDrag.lastOverApp = Date.now() }, true)
 
+/** Marks a tab drag so another Ternix window can recognise it and accept the drop. */
+const TAB_MIME = 'application/x-ternix-tab'
+const foreignTabDrag = (e: DragEvent) => !tabDrag.id && !!e.dataTransfer?.types.includes(TAB_MIME)
+window.addEventListener('dragover', (e) => { if (foreignTabDrag(e)) e.preventDefault() })
+window.addEventListener('drop', (e) => {
+  if (!foreignTabDrag(e)) return
+  e.preventDefault()
+  window.ternix.window.tabDropped()
+})
+
+function tearoffPayload(tab: Tab) {
+  const scrollback: Record<string, string> = {}
+  for (const p of tab.panes) {
+    const buf = paneActions(p.id)?.getBuffer?.()
+    if (buf) scrollback[p.id] = buf
+  }
+  return { tab: { ...tab, group: 0 as const }, scrollback }
+}
+
+/** Released outside this window: join the Ternix window it landed on, else open a new one. */
+async function dropTabOutside(tab: Tab) {
+  if (await window.ternix.window.dropTab(tearoffPayload(tab)).catch(() => false)) {
+    useTabStore.getState().detachTab(tab.id)
+    if (useTabStore.getState().tabs.length === 0) window.ternix.window.close()
+    return
+  }
+  tearOffTab(tab)
+}
+
 /**
  * Tab tear-off: hand this tab to a brand-new Ternix window. The pane ids (and
  * their live connections in the main process) move with it — the new window
@@ -30,12 +59,7 @@ window.addEventListener('dragover', () => { if (tabDrag.id) tabDrag.lastOverApp 
 function tearOffTab(tab: Tab) {
   const store = useTabStore.getState()
   if (store.tabs.length < 2) return // a lone tab is already its own window
-  const scrollback: Record<string, string> = {}
-  for (const p of tab.panes) {
-    const buf = paneActions(p.id)?.getBuffer?.()
-    if (buf) scrollback[p.id] = buf
-  }
-  window.ternix.window.openTab({ tab: { ...tab, group: 0 }, scrollback })
+  window.ternix.window.openTab(tearoffPayload(tab))
   store.detachTab(tab.id)
 }
 
@@ -220,7 +244,8 @@ export function TabBar({ group = 0 }: { group?: 0 | 1 }) {
                   { label: 'Close tabs to the right', onClick: () => useTabStore.getState().closeTabsToRight(tab.id) }
                 ])
               }}
-              onDragStart={() => {
+              onDragStart={(e) => {
+                e.dataTransfer.setData(TAB_MIME, tab.id)
                 dragId.current = tab.id
                 tabDrag.id = tab.id
                 tabDrag.lastOverApp = Date.now()
@@ -233,7 +258,7 @@ export function TabBar({ group = 0 }: { group?: 0 | 1 }) {
                 // coordinates are clamped back in-bounds by Chromium, so instead we ask
                 // when a dragover last fired in here: while the pointer is over the window
                 // they arrive continuously, so a stale one means the drop landed outside.
-                if (Date.now() - tabDrag.lastOverApp > DRAG_OUT_MS) tearOffTab(tab)
+                if (Date.now() - tabDrag.lastOverApp > DRAG_OUT_MS) void dropTabOutside(tab)
               }}
             />
           ))}
@@ -318,7 +343,7 @@ function TabItem({
   onSelect: () => void
   onClose: () => void
   onContext: (e: React.MouseEvent) => void
-  onDragStart: () => void
+  onDragStart: (e: React.DragEvent) => void
   onDrop: () => void
   onDragEnd: (e: React.DragEvent) => void
 }) {

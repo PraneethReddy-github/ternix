@@ -188,7 +188,10 @@ const api: TernixApi = {
     toggleFullscreen: () => ipcRenderer.send('window:toggleFullscreen'),
     onMaximizeChange: (cb) => subscribe('window:maximize-change', cb),
     openTab: (payload) => ipcRenderer.send('window:openTab', payload),
-    getTearoffTab: () => invoke('window:getTearoffTab')
+    getTearoffTab: () => invoke('window:getTearoffTab'),
+    dropTab: (payload) => invoke('window:dropTab', payload),
+    tabDropped: () => ipcRenderer.send('window:tabDropped'),
+    onAdoptTab: (cb) => subscribe('window:adoptTab', cb)
   },
   updates: {
     check: () => invoke('updates:check'),

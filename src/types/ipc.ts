@@ -213,6 +213,12 @@ export interface TernixApi {
     openTab(payload: TearoffPayload): void
     /** Called once on boot — returns the tab this window was opened to adopt, if any. */
     getTearoffTab(): Promise<TearoffPayload | null>
+    /** Tab dragged out of this window: hand it to the Ternix window it was dropped on. False if none took it. */
+    dropTab(payload: TearoffPayload): Promise<boolean>
+    /** This window accepted a tab dragged from another Ternix window. */
+    tabDropped(): void
+    /** Another window handed this one a tab to adopt. */
+    onAdoptTab(cb: (payload: TearoffPayload) => void): () => void
   }
   updates: {
     check(): Promise<{ available: boolean; version?: string; error?: string }>

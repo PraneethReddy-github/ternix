@@ -25,35 +25,10 @@ if [[ "$artifact" == *.AppImage ]]; then
   artifact="$APPDIR/AppRun"
 fi
 
+script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+
 # Load the modules shipped inside this artifact with its own Electron runtime.
-ELECTRON_RUN_AS_NODE=1 timeout 30s "$artifact" - <<'JS'
-const assert = require('node:assert/strict')
-const { createRequire } = require('node:module')
-const { dirname, join } = require('node:path')
-const requireApp = createRequire(join(dirname(process.execPath), 'resources', 'app.asar', 'package.json'))
-
-const Database = requireApp('better-sqlite3')
-const db = new Database(':memory:')
-assert.equal(db.prepare('SELECT 1 AS value').get().value, 1)
-db.close()
-
-const { SerialPort } = requireApp('serialport')
-assert.equal(typeof SerialPort, 'function')
-
-const terminal = requireApp('node-pty').spawn('/bin/sh', ['-c', 'printf TERNIX_PTY_OK'], {
-  cols: 80,
-  rows: 24
-})
-process.exitCode = 1
-let output = ''
-terminal.onData(data => { output += data })
-terminal.onExit(({ exitCode }) => {
-  assert.equal(exitCode, 0)
-  assert.match(output, /TERNIX_PTY_OK/)
-  process.exitCode = 0
-  console.log('Packaged SQLite, serial, and PTY loaded successfully')
-})
-JS
+ELECTRON_RUN_AS_NODE=1 timeout 30s "$artifact" "$script_dir/smoke-native.cjs"
 
 setsid "$artifact" --no-sandbox --disable-gpu --user-data-dir="$smoke_dir/profile" >"$smoke_dir/launch.log" 2>&1 &
 app_pid=$!

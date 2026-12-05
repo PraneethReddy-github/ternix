@@ -539,9 +539,11 @@ class MobileServiceImpl {
             break
           }
           this.ownPanes.add(id)
-          if (!socketOpen()) {
+          // Socket gone, or the phone moved to another pane while this one connected:
+          // nobody is attached, so reap it unless it is claimed within the grace window.
+          if (!socketOpen() || paneId !== id) {
             this.orphan(id)
-          } else if (paneId === id) {
+          } else {
             send({
               t: 'attached',
               requestId,

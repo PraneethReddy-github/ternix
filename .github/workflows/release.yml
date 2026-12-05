@@ -6,23 +6,62 @@ on:
     tags:
       - 'v*.*.*'
 
+# Read-only by default: build jobs run dependency install scripts and must not hold a write token.
 permissions:
-  contents: write
+  contents: read
 
 jobs:
+  # ─────────────────────────────────────────────
+  #  Verify the tagged source before building anything
+  # ─────────────────────────────────────────────
+  verify:
+    name: Verify
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Check tag matches package.json
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "${GITHUB_REF_NAME#v}" != "$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $version"
+            exit 1
+          fi
+
+      - name: Install dependencies
+        # Type checks and unit checks need no native rebuild.
+        run: npm ci --ignore-scripts
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit checks
+        run: npm test
+
   # ─────────────────────────────────────────────
   #  Build Windows (.exe installer + portable)
   # ─────────────────────────────────────────────
   build-windows:
     name: Build · Windows
+    needs: verify
     # windows-2022 ships with VS Build Tools 2022 — same as local build environment.
     runs-on: windows-2022
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
 
@@ -34,17 +73,21 @@ jobs:
         run: pip install setuptools
 
       - name: Install dependencies
-        # npm install triggers postinstall → "electron-builder install-app-deps"
-        # which rebuilds native modules (node-pty, better-sqlite3, etc.) for Electron.
-        run: npm install
+        # npm ci installs exactly the lockfile, then postinstall → "electron-builder install-app-deps"
+        # rebuilds native modules (node-pty, better-sqlite3, etc.) for Electron.
+        run: npm ci
 
       - name: Build Windows
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npm run build:win -- --publish never
 
+      - name: Smoke-test Windows build
+        shell: bash
+        env:
+          ELECTRON_RUN_AS_NODE: '1'
+        run: timeout 60s dist-electron/win/win-unpacked/Ternix.exe scripts/smoke-native.cjs
+
       - name: Upload Windows artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: windows-artifacts
           path: |
@@ -57,14 +100,15 @@ jobs:
   # ─────────────────────────────────────────────
   build-linux:
     name: Build · Linux
+    needs: verify
     # Native modules link against the build host's glibc. Keep this on the supported baseline.
     runs-on: ubuntu-22.04
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
 
@@ -80,8 +124,6 @@ jobs:
         run: npm ci
 
       - name: Build Linux
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npm run build:linux -- --publish never
 
       - name: Smoke-test Linux packages
@@ -91,7 +133,7 @@ jobs:
           xvfb-run -a bash scripts/smoke-linux.sh dist-electron/linux/*.AppImage
 
       - name: Upload Linux artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: linux-artifacts
           path: |
@@ -105,8 +147,8 @@ jobs:
     needs: build-linux
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: linux-artifacts
           path: linux-artifacts
@@ -125,18 +167,20 @@ jobs:
     name: Publish GitHub Release
     needs: [build-windows, build-linux, test-linux-current]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Download Windows artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: windows-artifacts
           path: release-assets/
 
       - name: Download Linux artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: linux-artifacts
           path: release-assets/
@@ -148,12 +192,24 @@ jobs:
         id: version
         run: echo "VERSION=${GITHUB_REF#refs/tags/v}" >> $GITHUB_OUTPUT
 
+      - name: Add prerelease update channel files
+        # electron-updater looks for <channel>.yml / <channel>-linux.yml (e.g. beta-linux.yml)
+        # in a prerelease, but electron-builder only writes latest*.yml.
+        if: contains(github.ref_name, '-')
+        run: |
+          channel=$(echo "${GITHUB_REF_NAME#v}" | sed -E 's/^[^-]+-([A-Za-z]+).*/\1/')
+          cd release-assets
+          for f in latest*.yml; do cp "$f" "${channel}${f#latest}"; done
+          ls -l *.yml
+
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           name: ${{ steps.version.outputs.VERSION }}
-          draft: false
-          prerelease: false
+          # Drafts are invisible to the updater. Publish from the Releases page after checking the assets.
+          draft: true
+          # v1.4.0-beta.1 style tags are prereleases: only the beta update channel offers them.
+          prerelease: ${{ contains(github.ref_name, '-') }}
           body_path: RELEASE_NOTES.md
           files: release-assets/**/*
         env:
@@ -175,10 +231,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Deploy to Firebase Hosting
-        uses: FirebaseExtended/action-hosting-deploy@v0
+        uses: FirebaseExtended/action-hosting-deploy@500ac625ca2dd40cbd15f7659af953801858032a # v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_TERNIX_DEV }}

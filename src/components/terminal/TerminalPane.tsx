@@ -32,11 +32,15 @@ export function TerminalPane({ tab, pane, active }: { tab: Tab; pane: Pane; acti
         const term = ctrl.terminal.current
         if (!term) return ''
         const buf = term.buffer.active
+        // Stop at the cursor so the new window's cursor sits where the shell left it. A
+        // trailing newline put it one line low, and the prompt redrawn on resize showed twice.
+        const cursorLine = buf.baseY + buf.cursorY
         const lines: string[] = []
-        for (let i = Math.max(0, buf.length - 1000); i < buf.length; i++) {
+        for (let i = Math.max(0, cursorLine - 1000); i < cursorLine; i++) {
           lines.push(buf.getLine(i)?.translateToString(true) ?? '')
         }
-        return lines.join('\r\n').replace(/(\r\n)+$/, '\r\n')
+        lines.push(buf.getLine(cursorLine)?.translateToString(false, 0, buf.cursorX) ?? '')
+        return lines.join('\r\n')
       }
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps

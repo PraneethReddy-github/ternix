@@ -53,6 +53,12 @@ export default function App() {
     })
   }, [])
 
+  // A tab dragged from another Ternix window and dropped here: mount it with its live panes.
+  useEffect(() => window.ternix.window.onAdoptTab(({ tab, scrollback }) => {
+    for (const [paneId, text] of Object.entries(scrollback)) pendingScrollback.set(paneId, text)
+    useTabStore.getState().adoptTab(tab)
+  }), [])
+
   useEffect(() => {
     (async () => {
       await loadSettings()

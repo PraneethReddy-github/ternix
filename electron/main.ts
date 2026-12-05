@@ -16,7 +16,7 @@ import { settingsRepo } from './db/repo'
 import { MobileService } from './services/MobileService'
 import { registerAllIpc } from './ipc'
 import { mobilePort } from './ipc/mobile'
-import { handleE, on } from './ipc/util'
+import { handleE, on, onE } from './ipc/util'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
@@ -94,6 +94,25 @@ function registerWindowIpc(): void {
     const payload = pendingTearoffs.get(e.sender.id) ?? null
     pendingTearoffs.delete(e.sender.id)
     return payload
+  })
+
+  // Dragging a tab onto another Ternix window: that window reports the drop, then the
+  // source window (on dragend) asks whether someone took the tab.
+  let lastTabDrop: { wcId: number; at: number } | null = null
+  onE('window:tabDropped', (e) => { lastTabDrop = { wcId: e.sender.id, at: Date.now() } })
+  handleE<boolean>('window:dropTab', async (e, payload: TearoffPayload) => {
+    const takerId = () => (lastTabDrop && lastTabDrop.wcId !== e.sender.id && Date.now() - lastTabDrop.at < 2000 ? lastTabDrop.wcId : null)
+    // The drop and the dragend arrive from different renderer processes; give the drop a moment to land.
+    for (let i = 0; i < 6 && takerId() == null; i++) await new Promise((r) => setTimeout(r, 50))
+    const id = takerId()
+    const target = id == null ? undefined : BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.webContents.id === id)
+    if (!target) return false
+    lastTabDrop = null
+    // Hand the connections over now: the source window may close before the target re-attaches.
+    for (const pane of payload.tab.panes) ConnectionManager.setOwner(pane.id, target.webContents.id)
+    target.webContents.send('window:adoptTab', payload)
+    target.focus()
+    return true
   })
 }
 
