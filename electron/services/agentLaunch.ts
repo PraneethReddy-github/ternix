@@ -5,6 +5,13 @@ import type { AgentKind } from '@shared/index'
 
 export const AGENT_NAMES: Record<AgentKind, string> = { claude: 'Claude Code', codex: 'Codex' }
 
+const INSTALL: Record<AgentKind, string> = { claude: 'npm install -g @anthropic-ai/claude-code', codex: 'npm install -g @openai/codex' }
+
+/** What to tell someone whose agent CLI could not be found. */
+export function notInstalledMessage(kind: AgentKind): string {
+  return `${AGENT_NAMES[kind]} isn't installed. Install it with \`${INSTALL[kind]}\`, then try again.`
+}
+
 /**
  * Where agent CLIs usually live when Ternix was started from a desktop launcher, whose PATH
  * lacks what a login shell adds (nvm, npm prefixes, the Claude installer's ~/.local/bin).
@@ -39,7 +46,7 @@ export function findExecutable(command: string, dirs = [...(process.env.PATH ?? 
 /** The program and arguments that start an agent in a pseudo-terminal. */
 export function agentCommand(kind: AgentKind, args: string[]): { shell: string; args: string[] } {
   const file = findExecutable(kind)
-  if (!file) throw new Error(`${AGENT_NAMES[kind]} was not found. Install it, make sure \`${kind}\` runs in a terminal, then try again.`)
+  if (!file) throw new Error(notInstalledMessage(kind))
   // npm installs Windows commands as .cmd scripts, which only cmd.exe can run.
   if (file.endsWith('.cmd')) return { shell: process.env.COMSPEC || 'cmd.exe', args: ['/d', '/s', '/c', file, ...args] }
   return { shell: file, args }

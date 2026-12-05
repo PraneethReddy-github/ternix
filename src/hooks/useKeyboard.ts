@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useTabStore } from '@/store/useTabStore'
 import { useUiStore } from '@/store/useUiStore'
 import { useSettingsStore } from '@/store/useSettingsStore'
+import { focusNextWaitingAgent } from '@/hooks/agentActions'
 
 export interface KeyBinding {
   action: string
@@ -31,7 +32,8 @@ export const DEFAULT_KEYBINDINGS: KeyBinding[] = [
   { action: 'terminal.record', label: 'Toggle recording', combo: 'ctrl+shift+r' },
   { action: 'ui.keyVault', label: 'Open key vault', combo: 'ctrl+shift+k' },
   { action: 'ui.settings', label: 'Open settings', combo: 'ctrl+,' },
-  { action: 'ui.fullscreen', label: 'Full screen', combo: 'f11' }
+  { action: 'ui.fullscreen', label: 'Full screen', combo: 'f11' },
+  { action: 'agents.next', label: 'Next agent that needs you', combo: 'ctrl+shift+j' }
 ]
 
 function comboFromEvent(e: KeyboardEvent): string {
@@ -90,7 +92,7 @@ export function useKeyboard(onAction: (action: string) => void) {
       const binding = bindings.find((b) => b.combo === combo)
       if (!binding) return
       // Allow palette + sidebar toggles even while typing; block terminal actions.
-      if (typing && !['ui.commandPalette', 'ui.toggleSidebar', 'ui.settings'].includes(binding.action)) return
+      if (typing && !['ui.commandPalette', 'ui.toggleSidebar', 'ui.settings', 'agents.next'].includes(binding.action)) return
 
       e.preventDefault()
       dispatch(binding.action, onAction)
@@ -144,6 +146,9 @@ function dispatch(action: string, onAction: (action: string) => void) {
       break
     case 'ui.fullscreen':
       window.ternix.window.toggleFullscreen()
+      break
+    case 'agents.next':
+      focusNextWaitingAgent()
       break
     case 'terminal.broadcast':
       if (tabs.activeTabId) tabs.toggleBroadcast(tabs.activeTabId)

@@ -71,10 +71,15 @@ function statusFrom(input: unknown, current: AgentActivity['status']): AgentActi
 export function claudeHooks(url: string, onActivity: (activity: AgentActivity) => void) {
   const authorization = `Bearer ${randomBytes(32).toString('hex')}`
   let activity: AgentActivity = { status: 'pending', sequence: ++sequence }
+  let sessionId: string | undefined
   subscribers.set(authorization, (input) => {
+    // Every hook carries the conversation id; keep the main session's, not a subagent's.
+    if (input && typeof input === 'object' && !('agent_id' in input) && 'session_id' in input && typeof input.session_id === 'string') {
+      sessionId = input.session_id
+    }
     const status = statusFrom(input, activity.status)
     if (!status || status === activity.status) return
-    activity = { status, sequence: ++sequence }
+    activity = { status, sequence: ++sequence, sessionId }
     onActivity(activity)
   })
 

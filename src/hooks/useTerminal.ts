@@ -15,7 +15,7 @@ import { isRebootNotice } from '@/utils/rebootDetect'
 import { formatDuration } from '@/utils/formatDuration'
 import { toXtermTheme } from '@/themes'
 import { onAgentActivity, onAgentInput, onTerminalSignal, onTerminalTitle } from '@/hooks/agentActions'
-import { notificationText } from '@/utils/agentSignal'
+import { kittyNotifications, notificationText } from '@/utils/agentSignal'
 
 let audioCtx: AudioContext | null = null
 /** Short terminal bell tone via WebAudio (no asset needed). */
@@ -236,6 +236,12 @@ export function useTerminal(pane: Pane): TerminalController {
         return true
       })
     }
+    const kitty = kittyNotifications()
+    term.parser.registerOscHandler(99, (data) => {
+      const text = kitty(data)
+      if (text !== null) onTerminalSignal(pane.id, text)
+      return true
+    })
     term.onTitleChange((title) => onTerminalTitle(pane.id, title))
 
     let waiting = false
@@ -442,8 +448,11 @@ export function useTerminal(pane: Pane): TerminalController {
             : fallback
               ? { shell: fallback }
               : undefined
+      // A reconnect picks the conversation back up from the newest id the agent reported.
+      const current = useTabStore.getState().tabs.flatMap((t) => t.panes).find((p) => p.id === pane.id)
+      const agentResume = current?.agentActivity?.sessionId ?? pane.agentResume
       window.ternix.terminal
-        .spawn({ tabId: pane.id, sessionId: pane.sessionId, cols: term.cols, rows: term.rows, localShell, agentDirectory: pane.agentDirectory, agentKind: pane.agentKind })
+        .spawn({ tabId: pane.id, sessionId: pane.sessionId, cols: term.cols, rows: term.rows, localShell, agentDirectory: pane.agentDirectory, agentKind: pane.agentKind, agentResume })
         .then((res) => {
           if (isDisposed) {
             if (res.ok && !handedOff) window.ternix.terminal.kill(pane.id).catch(() => { })

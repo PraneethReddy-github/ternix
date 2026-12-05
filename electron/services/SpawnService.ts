@@ -51,9 +51,16 @@ export async function spawnTerminal(opts: SpawnOptions, owner: number | null): P
     // which the renderer reads from the pane output.
     const lease = hookUrl ? claudeHooks(hookUrl, (activity) => Bus.emit(`terminal:agent:${tabId}`, activity)) : undefined
     const codexArgs = ['-c', 'tui.notifications=true', '-c', 'tui.notification_method="osc9"']
-    const { shell, args } = agentCommand(agentKind, lease?.args ?? codexArgs)
+    // The id reaches a command line (cmd.exe for npm installs on Windows), so only plain ids pass.
+    const resumeId = typeof opts.agentResume === 'string' && /^[A-Za-z0-9-]{1,64}$/.test(opts.agentResume) ? opts.agentResume : undefined
+    const resume = agentKind === 'claude'
+      // `--continue` exits with an error in a folder with no conversation, so only a known id resumes.
+      ? (resumeId ? ['--resume', resumeId] : [])
+      : (opts.agentResume ? ['resume', '--last'] : [])
     let backend: TerminalBackend | undefined
     try {
+      // Inside the try: a missing agent must still release the hook lease.
+      const { shell, args } = agentCommand(agentKind, [...(lease?.args ?? codexArgs), ...resume])
       backend = PtyService.spawn(tabId, cols, rows, { shell, args, cwd: agentDirectory, agent: { name: agentName, getActivity: lease?.getActivity, close: lease?.close } })
       ConnectionManager.register(tabId, backend, agentName, 'localhost', null, owner, opts)
       maybeAutoRecord(tabId, null, agentName, cols, rows)

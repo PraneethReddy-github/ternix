@@ -47,6 +47,7 @@ class PtyServiceImpl {
 
     const backend: TerminalBackend = {
       protocol: 'local',
+      pid: proc.pid,
       write: (data) => proc.write(data),
       resize: (c, r) => {
         try {

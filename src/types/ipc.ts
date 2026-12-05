@@ -35,7 +35,9 @@ import type {
   ImportResult,
   TerminalTheme,
   ShellProfile,
-  ReleaseNotes
+  ReleaseNotes,
+  PaneContext,
+  AgentKind
 } from './index'
 import type { TearoffPayload } from './ui'
 import type { AgentActivity } from './index'
@@ -61,6 +63,10 @@ export interface TernixApi {
     write(tabId: string, data: string): void
     resize(tabId: string, cols: number, rows: number): void
     kill(tabId: string): Promise<void>
+    /** Folder, git branch and listening ports of local panes; `dirs` maps pane id to a known folder. */
+    context(dirs: Record<string, string | null>): Promise<Record<string, PaneContext>>
+    /** Why the agent can't start (not installed), or null when it can. */
+    agentMissing(kind: AgentKind): Promise<string | null>
     onData(tabId: string, cb: (data: string) => void): () => void
     onExit(tabId: string, cb: (info: { code: number; reason?: string; clean?: boolean }) => void): () => void
     onStatus(tabId: string, cb: (status: { state: string; message?: string }) => void): () => void

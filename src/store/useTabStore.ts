@@ -60,6 +60,7 @@ interface NewTabOpts {
   shellArgs?: string[]
   agentDirectory?: string
   agentKind?: AgentKind
+  agentResume?: string | boolean
 }
 
 interface TabState {
@@ -130,7 +131,8 @@ function makePane(opts?: NewTabOpts): Pane {
     shell: opts?.shell,
     shellArgs: opts?.shellArgs,
     agentDirectory: opts?.agentDirectory,
-    agentKind: opts?.agentKind
+    agentKind: opts?.agentKind,
+    agentResume: opts?.agentResume
   }
 }
 

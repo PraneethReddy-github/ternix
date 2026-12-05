@@ -197,13 +197,24 @@ export interface SpawnOptions {
   agentDirectory?: string
   /** Which agent to start in `agentDirectory`. Defaults to Claude Code. */
   agentKind?: AgentKind
+  /** Resume an earlier conversation: Claude's session id, or true for Codex's latest in the folder. */
+  agentResume?: string | boolean
 }
 
 export type AgentKind = 'claude' | 'codex'
 
+/** What a local pane is doing on this machine: its folder, git branch and open ports. */
+export interface PaneContext {
+  cwd?: string
+  branch?: string
+  ports: number[]
+}
+
 export interface AgentActivity {
   status: 'pending' | 'working' | 'attention' | 'finished' | 'failed'
   sequence: number
+  /** Claude Code's conversation id, so a restored pane can resume it. */
+  sessionId?: string
 }
 
 /** Why a spawn failed: the host may come back, a refused login won't, a cancelled prompt was the user's call. */

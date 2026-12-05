@@ -3,7 +3,18 @@ Edit this before tagging a release. It becomes the GitHub release body and is wh
 see in Settings → Updates as "What's new". Short bullets only — this comment is not shown.
 -->
 
-**🤖 Coding agents in Ternix**
+**Ternix 1.4.1**
+
+- **Agents come back after a restart.** With "Restore last session" on, each agent reopens in its own tab: Claude Code resumes its conversation, Codex its latest session in that folder. Ctrl+R on an agent pane resumes it too.
+- **Jump to the next agent that needs you** with `Ctrl+Shift+J`. It works even while you type in a terminal.
+- **Folder, git branch and listening ports** of each local pane in the Agents view, refreshed while it is open. Ports are shown on Linux.
+- **Kitty-style notifications** (`OSC 99`) now mark a pane for attention, like OSC 9 and OSC 777.
+- **Clear message when an agent is not installed.** Clicking Claude Code or Codex without it installed tells you how to install it, instead of opening a folder picker and a broken tab.
+- Shorter text in the empty Agents view.
+
+---
+
+**Ternix 1.4.0 · 🤖 Coding agents in Ternix**
 
 Run Claude Code and Codex side by side and always know which one needs you.
 

@@ -10,6 +10,8 @@ export interface TerminalBackend {
   resize(cols: number, rows: number): void
   kill(): void
   getAgentActivity?(): AgentActivity
+  /** Local panes: the process id of the shell or agent. */
+  pid?: number
   /** SSH-only: the underlying ssh2 client, reused by SFTP and tunnels. */
   getSshClient?(): SshClient | null
   /** Optional latency probe in ms. */

@@ -73,8 +73,10 @@ It ships as a native app for Linux (AppImage/deb) and Windows (NSIS installer/po
 
 - **Start Claude Code or Codex** in a project folder from the **Agents** view, the `+` button's right-click menu, or the command palette. Each agent opens in its own tab.
 - **See every agent's state at a glance**: working, needs you, finished or failed, on the pane, its tab and in the Agents view. Claude Code reports through hooks that Ternix adds when it starts it; Codex reports through its terminal title and notifications.
-- **Any terminal can ask for attention**: a bell, or an OSC 9 / OSC 777 notification (`printf '\e]9;Build done\a'`), from a pane you are not looking at marks it until you open it. This covers agents started by hand and agents on SSH hosts. For Claude Code started that way, set `preferredNotifChannel` to `terminal_bell`.
+- **Any terminal can ask for attention**: a bell, or an OSC 9 / OSC 777 / OSC 99 notification (`printf '\e]9;Build done\a'`), from a pane you are not looking at marks it until you open it. This covers agents started by hand and agents on SSH hosts. For Claude Code started that way, set `preferredNotifChannel` to `terminal_bell`.
 - **Desktop notifications** while Ternix is in the background; click one to jump to the pane.
+- **Folder, git branch and listening ports** of each local pane in the Agents view (ports on Linux).
+- **Agents come back after a restart** with "Restore last session": Claude Code resumes its conversation, Codex its latest session in that folder.
 - **Next that needs you** in the status bar, the Agents view and the command palette cycles through the panes waiting on you.
 - **Gather all agents into one tab** to watch up to six of them side by side. Their sessions keep running while they move, and **Move pane to new tab** in a pane's right-click menu splits one back out.
 
@@ -82,7 +84,7 @@ It ships as a native app for Linux (AppImage/deb) and Windows (NSIS installer/po
 
 `Ctrl+P` opens a fuzzy palette over every saved session plus quick actions (new SSH session, new local shell, split, toggle sidebar, open SFTP, key vault, broadcast, settings, import/export).
 
-All 21 shortcuts below are **rebindable** in Settings → Keyboard (click a row, press the combo). Overrides are stored as JSON.
+All 22 shortcuts below are **rebindable** in Settings → Keyboard (click a row, press the combo). Overrides are stored as JSON.
 
 | Action | Default | Action | Default |
 |---|---|---|---|
@@ -96,6 +98,7 @@ All 21 shortcuts below are **rebindable** in Settings → Keyboard (click a row,
 | Command palette | `Ctrl+P` | Toggle recording | `Ctrl+Shift+R` |
 | Find in terminal | `Ctrl+F` | Open key vault | `Ctrl+Shift+K` |
 | Open settings | `Ctrl+,` | Full screen | `F11` |
+| Next agent that needs you | `Ctrl+Shift+J` | | |
 
 `Ctrl+1`…`Ctrl+9` (jump to tab) and `Ctrl+R` (reconnect) are fixed.
 

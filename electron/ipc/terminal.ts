@@ -8,6 +8,9 @@ import { RecordingService } from '../services/RecordingService'
 import { VncBridgeService } from '../services/VncBridgeService'
 import { spawnTerminal } from '../services/SpawnService'
 import { probeSession } from '../services/hostProbe'
+import { paneContexts } from '../services/paneContext'
+import { AGENT_NAMES, findExecutable, notInstalledMessage } from '../services/agentLaunch'
+import type { AgentKind, PaneContext } from '@shared/index'
 
 export function registerTerminalHandlers(): void {
   handleE<SpawnResult>('terminal:spawn', (event, opts: SpawnOptions) => spawnTerminal(opts, event.sender.id))
@@ -18,6 +21,24 @@ export function registerTerminalHandlers(): void {
 
   on('terminal:resize', (tabId: string, cols: number, rows: number) => {
     ConnectionManager.resize(tabId, cols, rows)
+  })
+
+  // Agents view: folder, branch and ports of local panes. `dirs` covers platforms without /proc.
+  handle<Record<string, PaneContext>>('terminal:context', (dirs: Record<string, string | null>) => {
+    const pids = new Map<string, number>()
+    const fallback = new Map<string, string>()
+    for (const [tabId, dir] of Object.entries(dirs)) {
+      const pid = ConnectionManager.get(tabId)?.pid
+      if (pid) pids.set(tabId, pid)
+      if (pid && typeof dir === 'string') fallback.set(tabId, dir)
+    }
+    return paneContexts(pids, fallback)
+  })
+
+  // Checked before the folder picker, so a missing agent never opens a tab. Null means installed.
+  handle<string | null>('terminal:agentMissing', (kind: string) => {
+    if (!Object.hasOwn(AGENT_NAMES, kind)) return 'Unknown agent.'
+    return findExecutable(kind) ? null : notInstalledMessage(kind as AgentKind)
   })
 
   handle<void>('terminal:kill', async (tabId: string) => {

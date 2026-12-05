@@ -37,3 +37,44 @@ export function codexTitleStatus(title: string): 'working' | 'attention' | 'idle
   if (/(^|\s)[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏](\s|$)/.test(title)) return 'working'
   return 'idle'
 }
+
+/**
+ * Parser for kitty's OSC 99 desktop notifications: `99;key=value:key=value;payload`. A
+ * notification may arrive in chunks (`d=0` until the last) with its title and body sent
+ * separately (`p=title` / `p=body`) and base64 payloads (`e=1`). Returns the finished text,
+ * or null while chunks are pending or for queries (`p=?`) and other non-text parts.
+ */
+export function kittyNotifications(): (data: string) => string | null {
+  const pending = new Map<string, { title: string; body: string }>()
+  return (data) => {
+    const sep = data.indexOf(';')
+    if (sep < 0) return null
+    const meta = new Map(data.slice(0, sep).split(':').filter(Boolean).map((kv) => {
+      const eq = kv.indexOf('=')
+      return [eq < 0 ? kv : kv.slice(0, eq), eq < 0 ? '' : kv.slice(eq + 1)] as const
+    }))
+    const kind = meta.get('p') ?? 'title'
+    if (kind === '?') return null
+    let payload = data.slice(sep + 1)
+    if (meta.get('e') === '1') {
+      try {
+        payload = new TextDecoder().decode(Uint8Array.from(atob(payload), (c) => c.charCodeAt(0)))
+      } catch {
+        return null
+      }
+    }
+    const id = meta.get('i') ?? ''
+    const note = pending.get(id) ?? { title: '', body: '' }
+    if (kind === 'title') note.title += payload
+    else if (kind === 'body') note.body += payload
+    if (meta.get('d') === '0') {
+      // A program that never finishes its chunks must not grow this without bound.
+      if (pending.size > 32) pending.clear()
+      pending.set(id, note)
+      return null
+    }
+    pending.delete(id)
+    if (kind !== 'title' && kind !== 'body' && !note.title && !note.body) return null
+    return [note.title, note.body].filter(Boolean).join(': ')
+  }
+}

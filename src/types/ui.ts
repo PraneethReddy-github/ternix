@@ -16,6 +16,8 @@ export interface Pane {
   shellArgs?: string[]
   agentDirectory?: string
   agentKind?: AgentKind
+  /** Restored from a previous run: resume this conversation (see SpawnOptions.agentResume). */
+  agentResume?: string | boolean
   /** Last bell or terminal notification seen while the pane was out of view. Cleared when looked at. */
   alert?: { at: number; text: string }
   agentActivity?: AgentActivity

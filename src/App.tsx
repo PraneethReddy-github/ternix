@@ -7,6 +7,7 @@ import { useTransferStore } from '@/store/useTransferStore'
 import { useTabStore, pendingScrollback } from '@/store/useTabStore'
 import { useUiStore } from '@/store/useUiStore'
 import { connectSession } from '@/components/sidebar/SessionCard'
+import type { AgentKind } from '@shared/index'
 
 // True when this window was opened to adopt a torn-off tab. Such windows must not
 // overwrite the main window's "reopen last sessions" snapshot with their single tab.
@@ -45,7 +46,14 @@ export default function App() {
         state.tabs.flatMap((t) => {
           const panes = t.panes.filter((p) => !p.agentDirectory)
           const p = panes.find((x) => x.id === t.activePaneId) ?? panes[0]
-          return p ? [{ sessionId: p.sessionId, protocol: p.protocol, title: t.title }] : []
+          // Agents come back in their own tabs, resuming their conversation.
+          const agents = t.panes.filter((a) => a.agentDirectory).map((a) => ({
+            sessionId: null,
+            protocol: 'local',
+            title: a.title,
+            agent: { kind: a.agentKind ?? 'claude', directory: a.agentDirectory, resume: a.agentActivity?.sessionId ?? (typeof a.agentResume === 'string' ? a.agentResume : undefined) }
+          }))
+          return [...(p ? [{ sessionId: p.sessionId, protocol: p.protocol, title: t.title }] : []), ...agents]
         })
       )
       if (snap === last) return
@@ -86,10 +94,18 @@ export default function App() {
       if (behavior === 'reopen') {
         let opened = 0
         try {
-          const saved = JSON.parse(useSettingsStore.getState().get('general.lastTabs') || '[]') as { sessionId: number | null; protocol: string; title: string }[]
+          const saved = JSON.parse(useSettingsStore.getState().get('general.lastTabs') || '[]') as {
+            sessionId: number | null
+            protocol: string
+            title: string
+            agent?: { kind: AgentKind; directory: string; resume?: string }
+          }[]
           const sessions = useSessionStore.getState().sessions
           for (const t of saved) {
-            if (t.sessionId != null) {
+            if (t.agent) {
+              const { kind, directory, resume } = t.agent
+              useTabStore.getState().newTab({ protocol: 'local', title: t.title, agentDirectory: directory, agentKind: kind, agentResume: kind === 'codex' ? true : resume }); opened++
+            } else if (t.sessionId != null) {
               const s = sessions.find((x) => x.id === t.sessionId)
               if (s) { connectSession(s, useTabStore); opened++ }
             } else if (t.protocol === 'local') {

@@ -132,6 +132,11 @@ export function onTerminalTitle(paneId: string, title: string) {
 export async function launchAgent(kind: AgentKind, group?: 0 | 1) {
   const ui = useUiStore.getState()
   try {
+    const missing = await window.ternix.terminal.agentMissing(kind)
+    if (missing) {
+      ui.notify(missing, 'error')
+      return
+    }
     const directory = await window.ternix.system.selectDirectory()
     if (!directory) return
     showTerminals()
