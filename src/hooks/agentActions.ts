@@ -11,8 +11,13 @@ export const AGENT_LABELS: Record<AgentKind, string> = { claude: 'Claude Code', 
  * What a pane wants from the user. Agent panes report their turn state; any other pane
  * shows "attention" after a bell or terminal notification arrived while it was out of view.
  */
+/** The agent a pane runs: one Ternix started in a folder, or one typed in the shell. */
+export function agentKindOf(pane: Pane): AgentKind | undefined {
+  return pane.agentDirectory ? pane.agentKind ?? 'claude' : pane.shellAgent
+}
+
 export function agentStatus(pane: Pane) {
-  if (!pane.agentDirectory) return pane.alert ? 'attention' as const : undefined
+  if (!agentKindOf(pane)) return pane.alert ? 'attention' as const : undefined
   if (pane.state === 'error' || pane.state === 'disconnected') return 'unavailable' as const
   if (pane.state === 'connecting' || !pane.agentActivity) return 'pending' as const
   const { status, sequence } = pane.agentActivity
@@ -80,7 +85,7 @@ export function onTerminalSignal(paneId: string, text: string) {
   const store = useTabStore.getState()
   const pane = findPane(paneId)?.pane
   if (!pane) return
-  if (pane.agentKind === 'codex') {
+  if (agentKindOf(pane) === 'codex') {
     if (!text) return
     const status = codexStatus(text)
     store.setAgentActivity(paneId, { status, sequence: ++codexSequence })
@@ -88,7 +93,7 @@ export function onTerminalSignal(paneId: string, text: string) {
     return
   }
   // Claude Code panes report through hooks, which are more precise than its terminal signals.
-  if (pane.agentDirectory || paneInView(paneId)) return
+  if (agentKindOf(pane) || paneInView(paneId)) return
   store.setPaneAlert(paneId, { at: Date.now(), text })
   announce(paneId, `${pane.title} needs attention`, text || 'The terminal rang its bell.')
 }
@@ -100,7 +105,14 @@ const codexSubmitted = new Set<string>()
 
 /** Codex also spins its title while it starts, so a spinner only counts after the user submits. */
 export function onAgentInput(paneId: string, data: string) {
-  if (data === '\r' && findPane(paneId)?.pane.agentKind === 'codex') codexSubmitted.add(paneId)
+  const pane = findPane(paneId)?.pane
+  if (data === '\r' && pane && agentKindOf(pane) === 'codex') codexSubmitted.add(paneId)
+}
+
+/** `claude` or `codex` typed in a shell started (kind) or exited (null); see shellIntegration. */
+export function onShellAgent(paneId: string, kind: AgentKind | null) {
+  codexSubmitted.delete(paneId)
+  useTabStore.getState().setShellAgent(paneId, kind ?? undefined)
 }
 
 /** Codex shows its state in the terminal title; see `codexTitleStatus`. */
@@ -109,7 +121,7 @@ export function onTerminalTitle(paneId: string, title: string) {
   const pane = findPane(paneId)?.pane
   if (!pane) return
   const titleStatus = codexTitleStatus(title)
-  if (pane.agentKind === 'codex') {
+  if (agentKindOf(pane) === 'codex') {
     const current = pane.agentActivity?.status
     const inTurn = current === 'working' || current === 'attention'
     let next: AgentActivity['status'] | undefined = titleStatus === 'attention' ? 'attention' : undefined
@@ -122,7 +134,7 @@ export function onTerminalTitle(paneId: string, title: string) {
     return
   }
   // Codex started by hand, locally or over SSH, asks for attention the same way.
-  if (!pane.agentDirectory && titleStatus === 'attention' && !pane.alert && !paneInView(paneId)) {
+  if (!agentKindOf(pane) && titleStatus === 'attention' && !pane.alert && !paneInView(paneId)) {
     store.setPaneAlert(paneId, { at: Date.now(), text: 'Codex: action required' })
     announce(paneId, `${pane.title} needs attention`, 'Codex is waiting for your approval.')
   }
@@ -182,7 +194,7 @@ function movePanes(ids: string[], title: string) {
 
 /** Put every agent pane side by side in one tab, keeping their live sessions. */
 export function gatherAgents() {
-  const ids = useTabStore.getState().tabs.flatMap((t) => t.panes.filter((p) => p.agentDirectory).map((p) => p.id))
+  const ids = useTabStore.getState().tabs.flatMap((t) => t.panes.filter((p) => agentKindOf(p)).map((p) => p.id))
   if (ids.length < 2) {
     useUiStore.getState().notify('Open at least two agents to gather them.')
     return

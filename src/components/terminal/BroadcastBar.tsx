@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Radio, Send, X } from 'lucide-react'
 import { useTabStore } from '@/store/useTabStore'
+import { agentKindOf } from '@/hooks/agentActions'
 
 /** Floating input shown while any tab has broadcast enabled. Sends keystrokes to regular
  *  terminals, keeping agent approvals isolated in their own panes. */
@@ -11,7 +12,7 @@ export function BroadcastBar() {
   const [value, setValue] = useState('')
 
   if (broadcastTabs.length === 0) return null
-  const paneIds = broadcastTabs.flatMap((t) => t.panes.filter((p) => !p.agentDirectory).map((p) => p.id))
+  const paneIds = broadcastTabs.flatMap((t) => t.panes.filter((p) => !agentKindOf(p)).map((p) => p.id))
 
   const send = (data: string) => window.ternix.broadcast.write(paneIds, data)
 

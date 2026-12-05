@@ -1,6 +1,6 @@
 // Self-check for agent notification parsing and the workspace grid. Run: npx tsx src/utils/agentSignal.check.ts
 import assert from 'node:assert/strict'
-import { codexStatus, codexTitleStatus, gridLayout, kittyNotifications, notificationText } from './agentSignal.ts'
+import { codexStatus, codexTitleStatus, gridLayout, kittyNotifications, notificationText, shellAgentMarker } from './agentSignal.ts'
 
 assert.equal(notificationText(9, 'Build finished'), 'Build finished')
 assert.equal(notificationText(9, '4;1;50'), null, 'OSC 9;4 is a progress report')
@@ -43,5 +43,11 @@ assert.equal(codexTitleStatus(''), 'idle')
   assert.equal(kitty('i=4:p=icon;abc'), null, 'icon alone has no text')
   assert.equal(kitty('no-separator'), null)
 }
+
+assert.equal(shellAgentMarker('ternix-agent;start;claude'), 'claude')
+assert.equal(shellAgentMarker('ternix-agent;start;codex'), 'codex')
+assert.equal(shellAgentMarker('ternix-agent;end'), 'end')
+assert.equal(shellAgentMarker('ternix-agent;start;vim'), null)
+assert.equal(shellAgentMarker('notify;Codex;done'), null)
 
 console.log('agentSignal: all checks passed')

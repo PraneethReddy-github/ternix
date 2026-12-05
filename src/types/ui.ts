@@ -21,6 +21,8 @@ export interface Pane {
   /** Last bell or terminal notification seen while the pane was out of view. Cleared when looked at. */
   alert?: { at: number; text: string }
   agentActivity?: AgentActivity
+  /** An agent the user started by typing `claude` or `codex` in this shell, while it runs. */
+  shellAgent?: AgentKind
   seenAgentTurn?: number
 }
 

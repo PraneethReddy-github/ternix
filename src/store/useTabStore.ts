@@ -102,6 +102,8 @@ interface TabState {
   setPaneState: (paneId: string, state: ConnState, message?: string) => void
   setPaneRecording: (paneId: string, recording: boolean) => void
   setAgentActivity: (paneId: string, activity: AgentActivity) => void
+  /** An agent typed in the shell started (kind) or exited (undefined); either way its old state goes. */
+  setShellAgent: (paneId: string, kind: AgentKind | undefined) => void
   setPaneAlert: (paneId: string, alert: { at: number; text: string }) => void
   /** The user looked at the pane: clear its alert and mark a finished agent turn as seen. */
   seePane: (paneId: string) => void
@@ -424,9 +426,16 @@ export const useTabStore = create<TabState>((set, get) => ({
   setAgentActivity: (paneId, agentActivity) => set((s) => {
     const tab = s.tabs.find((t) => t.panes.some((p) => p.id === paneId))
     const pane = tab?.panes.find((p) => p.id === paneId)
-    if (!pane?.agentDirectory || (pane.agentActivity?.sequence ?? -1) >= agentActivity.sequence) return s
+    if (!pane || !(pane.agentDirectory || pane.shellAgent) || (pane.agentActivity?.sequence ?? -1) >= agentActivity.sequence) return s
     return { tabs: s.tabs.map((t) => t === tab ? { ...t, panes: t.panes.map((p) => p === pane ? { ...p, agentActivity } : p) } : t) }
   }),
+
+  setShellAgent: (paneId, shellAgent) =>
+    set((s) => ({
+      tabs: s.tabs.map((t) => t.panes.some((p) => p.id === paneId)
+        ? { ...t, panes: t.panes.map((p) => p.id === paneId ? { ...p, shellAgent, agentActivity: undefined, seenAgentTurn: undefined } : p) }
+        : t)
+    })),
 
   setPaneAlert: (paneId, alert) =>
     set((s) => ({

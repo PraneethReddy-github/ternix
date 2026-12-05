@@ -14,8 +14,8 @@ import { ensureVaultUnlocked } from '@/utils/vaultGuard'
 import { isRebootNotice } from '@/utils/rebootDetect'
 import { formatDuration } from '@/utils/formatDuration'
 import { toXtermTheme } from '@/themes'
-import { onAgentActivity, onAgentInput, onTerminalSignal, onTerminalTitle } from '@/hooks/agentActions'
-import { kittyNotifications, notificationText } from '@/utils/agentSignal'
+import { onAgentActivity, onAgentInput, onShellAgent, onTerminalSignal, onTerminalTitle } from '@/hooks/agentActions'
+import { kittyNotifications, notificationText, shellAgentMarker } from '@/utils/agentSignal'
 
 let audioCtx: AudioContext | null = null
 /** Short terminal bell tone via WebAudio (no asset needed). */
@@ -231,6 +231,11 @@ export function useTerminal(pane: Pane): TerminalController {
     // Desktop notifications from programs in the pane (Codex, build scripts, `printf '\e]9;done\a'`).
     for (const code of [9, 777] as const) {
       term.parser.registerOscHandler(code, (data) => {
+        const marker = code === 777 ? shellAgentMarker(data) : null
+        if (marker) {
+          onShellAgent(pane.id, marker === 'end' ? null : marker)
+          return true
+        }
         const text = notificationText(code, data)
         if (text !== null) onTerminalSignal(pane.id, text)
         return true
@@ -281,7 +286,8 @@ export function useTerminal(pane: Pane): TerminalController {
       if (waiting && state !== 'connected') return
       setPaneState(pane.id, state as any, message)
     })
-    const offAgent = pane.agentDirectory && window.ternix.terminal.onAgentActivity(pane.id, (activity) => onAgentActivity(pane.id, activity))
+    // Local shells too: Claude Code typed in the shell reports through the same hooks.
+    const offAgent = pane.protocol === 'local' && window.ternix.terminal.onAgentActivity(pane.id, (activity) => onAgentActivity(pane.id, activity))
 
     const failed = (msg: string) => {
       term.writeln(`\r\n\x1b[31m${msg}\x1b[0m`)

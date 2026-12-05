@@ -72,6 +72,7 @@ It ships as a native app for Linux (AppImage/deb) and Windows (NSIS installer/po
 ### 🤖 Coding Agents
 
 - **Start Claude Code or Codex** in a project folder from the **Agents** view, the `+` button's right-click menu, or the command palette. Each agent opens in its own tab.
+- **Or type `claude` / `codex` in a local bash or zsh shell**: Ternix loads small shell functions after your own startup files, so the run shows up in the Agents view with its status, and the pane returns to a normal shell when it exits.
 - **See every agent's state at a glance**: working, needs you, finished or failed, on the pane, its tab and in the Agents view. Claude Code reports through hooks that Ternix adds when it starts it; Codex reports through its terminal title and notifications.
 - **Any terminal can ask for attention**: a bell, or an OSC 9 / OSC 777 / OSC 99 notification (`printf '\e]9;Build done\a'`), from a pane you are not looking at marks it until you open it. This covers agents started by hand and agents on SSH hosts. For Claude Code started that way, set `preferredNotifChannel` to `terminal_bell`.
 - **Desktop notifications** while Ternix is in the background; click one to jump to the pane.

@@ -78,3 +78,13 @@ export function kittyNotifications(): (data: string) => string | null {
     return [note.title, note.body].filter(Boolean).join(': ')
   }
 }
+
+/**
+ * Ternix's shell helpers announce an agent typed in the shell with OSC 777
+ * `ternix-agent;start;<kind>` and `ternix-agent;end`. Returns the kind, 'end', or null.
+ */
+export function shellAgentMarker(data: string): 'claude' | 'codex' | 'end' | null {
+  const match = /^ternix-agent;(start;(claude|codex)|end)$/.exec(data)
+  if (!match) return null
+  return match[2] === 'claude' || match[2] === 'codex' ? match[2] : 'end'
+}

@@ -4,7 +4,7 @@ import type { PaneContext } from '@shared/index'
 import { useTabStore } from '@/store/useTabStore'
 import { PanelHeader } from '@/components/layout/Sidebar'
 import { AgentStatus } from '@/components/terminal/AgentStatus'
-import { agentStatus, focusNextWaitingAgent, focusPane, gatherAgents, launchAgent } from '@/hooks/agentActions'
+import { agentKindOf, agentStatus, focusNextWaitingAgent, focusPane, gatherAgents, launchAgent } from '@/hooks/agentActions'
 import { cn } from '@/utils/cn'
 
 // Most urgent first.
@@ -21,7 +21,7 @@ export function AgentsPanel() {
     .flatMap((tab) => tab.panes.map((pane) => ({ tab, pane, status: agentStatus(pane) })))
     .filter((row) => row.status)
     .sort((a, b) => ORDER.indexOf(a.status!) - ORDER.indexOf(b.status!))
-  const agents = rows.filter((row) => row.pane.agentDirectory).length
+  const agents = rows.filter((row) => agentKindOf(row.pane)).length
   const waiting = rows.filter((row) => row.status === 'attention').length
 
   // Folder, branch and ports of the local panes listed, refreshed while the view is open.

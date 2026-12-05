@@ -3,9 +3,10 @@ import { statSync } from 'node:fs'
 import { isAbsolute } from 'node:path'
 import type { SpawnOptions, SpawnResult } from '@shared/index'
 import { ConnectionManager, type TerminalBackend } from './ConnectionManager'
-import { PtyService } from './PtyService'
+import { PtyService, type LocalShellOptions } from './PtyService'
 import { claudeHooks, claudeStatusEndpoint } from './ClaudeAgent'
 import { AGENT_NAMES, agentCommand } from './agentLaunch'
+import { shellIntegration } from './shellIntegration'
 import { Bus } from './bus'
 import { SshService } from './SshService'
 import { TelnetService } from './TelnetService'
@@ -75,7 +76,22 @@ export async function spawnTerminal(opts: SpawnOptions, owner: number | null): P
 
   // Local shell when no sessionId.
   if (sessionId == null) {
-    const backend = PtyService.spawn(tabId, cols, rows, opts.localShell)
+    // bash and zsh get helpers that report `claude` / `codex` runs typed in the shell.
+    const shell = opts.localShell?.shell || (process.platform === 'win32' ? '' : process.env.SHELL || '/bin/bash')
+    const integration = shell ? shellIntegration(shell, opts.localShell?.args) : null
+    let localShell: LocalShellOptions | undefined = opts.localShell
+    let lease: ReturnType<typeof claudeHooks> | undefined
+    if (integration) {
+      lease = claudeHooks(await claudeStatusEndpoint(), (activity) => Bus.emit(`terminal:agent:${tabId}`, activity))
+      localShell = { ...opts.localShell, shell, args: integration.args, env: { ...integration.env, TERNIX_CLAUDE_SETTINGS: lease.args[1] } }
+    }
+    let backend: TerminalBackend
+    try {
+      backend = PtyService.spawn(tabId, cols, rows, { ...localShell, cleanup: lease?.close })
+    } catch (error) {
+      lease?.close()
+      throw error
+    }
     ConnectionManager.register(tabId, backend, 'Local Shell', 'localhost', null, owner, opts)
     maybeAutoRecord(tabId, null, 'Local Shell', cols, rows)
     return { tabId, protocol: 'local', ok: true }

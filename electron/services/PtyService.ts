@@ -14,6 +14,8 @@ export interface LocalShellOptions {
   env?: Record<string, string>
   /** Set when the pane runs a coding agent instead of a shell. */
   agent?: { name: string; getActivity?: () => AgentActivity; close?: () => void }
+  /** Runs once the process is gone, e.g. to drop the hooks of agents started in a shell. */
+  cleanup?: () => void
 }
 
 function defaultShell(): { shell: string; args: string[] } {
@@ -41,6 +43,7 @@ class PtyServiceImpl {
     proc.onData((data) => ConnectionManager.pushData(tabId, data))
     proc.onExit(({ exitCode }) => {
       opts.agent?.close?.()
+      opts.cleanup?.()
       const reason = opts.agent ? `${opts.agent.name} exited with code ${exitCode}` : 'shell exited'
       ConnectionManager.pushExit(tabId, exitCode, reason, !opts.agent || exitCode === 0)
     })
@@ -58,6 +61,7 @@ class PtyServiceImpl {
       },
       kill: () => {
         opts.agent?.close?.()
+        opts.cleanup?.()
         try {
           proc.kill()
         } catch {
