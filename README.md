@@ -4,11 +4,17 @@
   </h1>
   <h1>Ternix</h1>
   <p><strong>One terminal. Everything.</strong></p>
-  <p>A modern, cross-platform SSH &amp; remote session manager built with Electron, React, and xterm.js.</p>
+  <p>SSH, SFTP, RDP, VNC, Telnet and serial in tabs of up to six panes, plus live status for your Claude Code and Codex agents. Free and open source for Linux and Windows.</p>
+
+  <p>
+    <a href="https://ternix-dev.web.app"><strong>Website</strong></a> ·
+    <a href="https://github.com/PraneethReddy-github/ternix/releases"><strong>Download</strong></a> ·
+    <a href="#-screenshots"><strong>Screenshots</strong></a>
+  </p>
 
   <p>
     <img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-blue.svg" />
-    <img alt="Version" src="https://img.shields.io/badge/version-1.2.5-green.svg" />
+    <img alt="Version" src="https://img.shields.io/badge/version-1.4.3-green.svg" />
     <img alt="Platform" src="https://img.shields.io/badge/platform-Linux%20%7C%20Windows-lightgrey.svg" />
     <img alt="Electron" src="https://img.shields.io/badge/Electron-33-47848F?logo=electron" />
     <img alt="React" src="https://img.shields.io/badge/React-18-61DAFB?logo=react" />
@@ -20,17 +26,63 @@
 
 ## 🌟 Overview
 
-**Ternix** is a privacy-first desktop terminal and remote-session manager. It speaks SSH, Telnet, Serial, local shells, RDP, and VNC from a single interface, and bundles the tools you normally reach for separately: an SFTP file manager, an SSH key vault, port forwarding, session recording, a live system monitor, and command snippets.
+**Ternix** is a privacy-first desktop terminal and remote-session manager, with first-class support for coding agents.
 
-It also reaches your terminal from your phone — a linked phone can open its own sessions or mirror one already running on the desktop, end-to-end encrypted, with no account and no third-party service holding your traffic.
+**Remote sessions**
 
-Everything is stored **locally** in a SQLite database. Credentials are encrypted at rest with AES-256-GCM. Nothing is sent to a cloud service.
+- **SSH, SFTP, RDP, VNC, Telnet and Serial** from one window, in tabs of up to six panes, with broadcast input and session recording
+- An **SFTP file manager** with drag and drop, pause / resume / cancel for transfers, and remote editing in place
+- An encrypted **SSH key vault**, **port forwarding** (local, remote and SOCKS), a live system monitor and command snippets
+- **Phone access**: a linked phone can open its own sessions or mirror one running on the desktop, end-to-end encrypted, with no account and no third-party service holding your traffic
 
-It ships as a native app for Linux (AppImage/deb) and Windows (NSIS installer/portable).
+**Coding agents**
+
+- **Run Claude Code and Codex side by side.** Start one in a project folder from the Agents view, or just type `claude` / `codex` in a local shell (Linux).
+- **See which one needs you.** A dot on every agent's pane, tab and Agents-view row shows whether it is working, needs you, finished or failed.
+- **Get pinged.** Desktop notifications while Ternix is in the background, and `Ctrl+Shift+J` jumps to the next agent waiting on you.
+- **Watch them together.** Gather up to six agents into one tab without restarting them.
+- **Pick up where you left off.** With "Restore last session", agents come back after a restart: Claude Code resumes its conversation, Codex its latest session in that folder.
+
+Status tracking works for agents in local panes. On SSH hosts, Ternix still flags a pane that rings the bell or sends an OSC 9 / 777 / 99 notification, but cannot see working / finished states.
+
+Everything is stored **locally** in a SQLite database. Credentials are encrypted at rest with AES-256-GCM. There is no account and no cloud sync.
+
+**Download:** grab the latest build from [GitHub Releases](https://github.com/PraneethReddy-github/ternix/releases) — Linux (AppImage/deb) and Windows (NSIS installer/portable). macOS is coming soon.
+
+---
+
+## 📸 Screenshots
+
+<table>
+  <tr>
+    <td><img src="website/assets/shots/split-panes.png" width="420" alt="A tab split into three panes: an SSH shell, htop and a live nginx access log" /></td>
+    <td><img src="website/assets/shots/sftp.png" width="420" alt="The SFTP file manager with local and remote panes and the transfer queue" /></td>
+  </tr>
+  <tr>
+    <td><img src="website/assets/shots/remote-desktop.png" width="420" alt="An embedded remote desktop session running inside a Ternix pane" /></td>
+    <td><img src="website/assets/shots/key-vault.png" width="420" alt="The SSH key vault with a key deployed to a server" /></td>
+  </tr>
+  <tr>
+    <td><img src="website/assets/shots/agents-gathered.png" width="420" alt="Six coding agents gathered side by side in one Ternix tab, each pane showing its status" /></td>
+    <td><img src="website/assets/shots/phone.png" width="420" alt="A linked phone listing every live session running on the desktop" /></td>
+  </tr>
+</table>
 
 ---
 
 ## ✨ Features
+
+### 🤖 Coding Agents
+
+- **Start Claude Code or Codex** in a project folder from the **Agents** view, the `+` button's right-click menu, or the command palette. Each agent opens in its own tab.
+- **Or type `claude` / `codex` in a local bash or zsh shell** (Linux): Ternix loads small shell functions after your own startup files, so the run shows up in the Agents view with its status, and the pane returns to a normal shell when it exits.
+- **See every agent's state at a glance**: working, needs you, finished or failed, on the pane, its tab and in the Agents view. Claude Code reports through hooks that Ternix adds when it starts it; Codex reports through its terminal title and notifications. This works for agents in local panes only.
+- **Any terminal can ask for attention**: a bell, or an OSC 9 / OSC 777 / OSC 99 notification (`printf '\e]9;Build done\a'`), from a pane you are not looking at marks it until you open it. This covers agents started by hand and agents on SSH hosts. For Claude Code started that way, set `preferredNotifChannel` to `terminal_bell`.
+- **Desktop notifications** while Ternix is in the background; click one to jump to the pane.
+- **Folder, git branch and listening ports** of each local pane in the Agents view (ports on Linux).
+- **Agents come back after a restart** with "Restore last session": Claude Code resumes its conversation, Codex its latest session in that folder.
+- **Next that needs you** (`Ctrl+Shift+J`) in the status bar, the Agents view and the command palette cycles through the panes waiting on you.
+- **Gather all agents into one tab** to watch up to six of them side by side. Their sessions keep running while they move, and **Move pane to new tab** in a pane's right-click menu splits one back out.
 
 ### 🔌 Protocols
 
@@ -69,21 +121,9 @@ It ships as a native app for Linux (AppImage/deb) and Windows (NSIS installer/po
 - **Auto-reconnect** — a session that drops (server reboot, Wi-Fi, power cut) keeps its tab, shows a live status line in the terminal and logs back in once the server answers again; on by default, gives up after a configurable time. `Ctrl+C` stops waiting, `Ctrl+R` reconnects a dropped pane manually
 - The active pane is outlined when a tab holds more than one
 
-### 🤖 Coding Agents
-
-- **Start Claude Code or Codex** in a project folder from the **Agents** view, the `+` button's right-click menu, or the command palette. Each agent opens in its own tab.
-- **Or type `claude` / `codex` in a local bash or zsh shell**: Ternix loads small shell functions after your own startup files, so the run shows up in the Agents view with its status, and the pane returns to a normal shell when it exits.
-- **See every agent's state at a glance**: working, needs you, finished or failed, on the pane, its tab and in the Agents view. Claude Code reports through hooks that Ternix adds when it starts it; Codex reports through its terminal title and notifications.
-- **Any terminal can ask for attention**: a bell, or an OSC 9 / OSC 777 / OSC 99 notification (`printf '\e]9;Build done\a'`), from a pane you are not looking at marks it until you open it. This covers agents started by hand and agents on SSH hosts. For Claude Code started that way, set `preferredNotifChannel` to `terminal_bell`.
-- **Desktop notifications** while Ternix is in the background; click one to jump to the pane.
-- **Folder, git branch and listening ports** of each local pane in the Agents view (ports on Linux).
-- **Agents come back after a restart** with "Restore last session": Claude Code resumes its conversation, Codex its latest session in that folder.
-- **Next that needs you** in the status bar, the Agents view and the command palette cycles through the panes waiting on you.
-- **Gather all agents into one tab** to watch up to six of them side by side. Their sessions keep running while they move, and **Move pane to new tab** in a pane's right-click menu splits one back out.
-
 ### ⌨️ Command Palette & Keybindings
 
-`Ctrl+P` opens a fuzzy palette over every saved session plus quick actions (new SSH session, new local shell, split, toggle sidebar, open SFTP, key vault, broadcast, settings, import/export).
+`Ctrl+P` opens a fuzzy palette over every saved session plus quick actions (new SSH session, new local shell, new Claude Code / Codex agent, gather agents, next agent needing attention, split, toggle sidebar, open SFTP, key vault, broadcast, settings, import/export).
 
 All 22 shortcuts below are **rebindable** in Settings → Keyboard (click a row, press the combo). Overrides are stored as JSON.
 
@@ -150,8 +190,8 @@ A **changed** host key always raises a warning dialog showing both the stored an
 - Columns for permissions and owner/group, parsed from the server's long listing
 - **Sort** by default (server order), name, or date modified — re-picking the active sort returns to server order
 - Toggle hidden files, editable path bar, up/refresh
-- **Multi-select** with `Ctrl`/`Cmd`-click, `Shift`-click ranges, and `Ctrl+A`
-- **Drag and drop** between panes — *and* from your desktop / Explorer / Finder straight onto the remote pane to upload
+- **Multi-select** with `Ctrl`-click, `Shift`-click ranges, and `Ctrl+A`
+- **Drag and drop** between panes — *and* from your desktop / file manager / Explorer straight onto the remote pane to upload
 - **Pipelined transfers** — SFTP sends one request and waits for the reply, so a plain stream tops out at one chunk per round trip (~1.7 MB/s at 150 ms, whatever your bandwidth). Ternix keeps 64 requests in flight, up to the 2 MiB SSH channel window, and gives each concurrent file its own channel
 - **View a remote file without downloading it** — text, code and images render in place; anything else opens in the program this machine already uses, from a temp copy rather than your local folder
 - **Edit on the server** — the file opens in your usual editor and every save is pushed straight back
@@ -323,7 +363,7 @@ ternix/
 │   │   ├── migrations/          # user_version-based forward migrations
 │   │   ├── repo.ts              # Repository layer
 │   │   └── snippetScope.ts      # Global vs session-scoped snippet invariant
-│   ├── ipc/                     # 20 IPC namespaces, {ok,data}/{ok,error} envelope
+│   ├── ipc/                     # 21 IPC namespaces, {ok,data}/{ok,error} envelope
 │   └── services/
 │       ├── SshService.ts        # SSH2 client: jump chains, host-key pinning, MFA
 │       ├── SftpService.ts       # SFTP ops, transfers, remote view/edit, free space
@@ -348,6 +388,10 @@ ternix/
 │       ├── mobileGate.ts        # Which sessions a phone may open unattended
 │       ├── SpawnService.ts      # The one place a connection is created
 │       ├── ConnectionManager.ts # Active connection registry, OSC 7 cwd tracking
+│       ├── agentLaunch.ts       # Finds and starts Claude Code / Codex in a folder
+│       ├── ClaudeAgent.ts       # Local endpoint for Claude Code's status hooks
+│       ├── shellIntegration.ts  # bash/zsh claude/codex functions for the Agents view
+│       ├── paneContext.ts       # A pane's folder, git branch and listening ports
 │       └── DatabaseService.ts   # SQLite lifecycle
 │
 ├── src/                         # Renderer process (React + TypeScript)
@@ -355,20 +399,24 @@ ternix/
 │   │   ├── layout/              # RootLayout, ActivityBar, Sidebar, TabBar, StatusBar,
 │   │   │                        #   TitleBar, CommandPalette, Toast, StatsPoller
 │   │   ├── terminal/            # TerminalArea, TerminalPane, SplitLayout, BroadcastBar,
-│   │   │                        #   TerminalSearch, TerminalToolbar, RemoteDesktopPane
+│   │   │                        #   TerminalSearch, TerminalToolbar, RemoteDesktopPane,
+│   │   │                        #   AgentStatus
 │   │   ├── sidebar/             # SessionTree, GroupFolder, SessionCard, SnippetsPanel,
 │   │   │                        #   TunnelsPanel, RecordingsPanel, StatsPanel,
-│   │   │                        #   SearchPanel, SftpSidebar, TransferQueue
+│   │   │                        #   SearchPanel, SftpSidebar, TransferQueue, AgentsPanel
 │   │   ├── sftp/                # SftpPanel, FileList, FileRow, PermissionsEditor
-│   │   ├── settings/            # SettingsPanel + 10 sections (incl. Phone)
+│   │   ├── settings/            # SettingsPanel + 9 sections
+│   │   ├── phone/               # PhonePanel (Phone Access)
 │   │   ├── dialogs/             # NewSession, KeyVault, Tunnel, ExportImport,
 │   │   │                        #   RecordingPlayer, ThemeEditor, Snippet, ConnectionLog
 │   │   └── ui/                  # Modal, ContextMenu
 │   ├── store/                   # Zustand: tabs, sessions, settings, theme, sftp,
 │   │                            #   transfers, stats, ui
-│   ├── hooks/                   # useTerminal, useSftp, useKeyboard, useTheme, useSsh
+│   ├── hooks/                   # useTerminal, useSftp, useKeyboard, useTheme, useSsh,
+│   │                            #   agentActions (start, gather, next that needs you)
 │   ├── themes/                  # 12 built-in themes
-│   └── utils/                   # fuzzy, path, sftpSort, statsTarget, snippets, format*
+│   └── utils/                   # fuzzy, path, sftpSort, statsTarget, snippets, format*,
+│                                #   agentSignal (bell / OSC 9 / 777 / 99 parsing)
 │
 ├── resources/mobile/index.html  # The phone client — one self-contained page
 ├── electron-builder.json        # AppImage + deb (Linux), NSIS + portable (Windows)
@@ -461,6 +509,9 @@ node --experimental-strip-types electron/services/mobileCrypto.check.ts
 node --experimental-strip-types electron/services/mobileCrypto.interop.check.ts
 node --experimental-strip-types electron/services/mobilePairBoot.check.ts
 node --experimental-strip-types electron/services/mobileTouchScroll.check.ts
+node --experimental-strip-types electron/services/ClaudeAgent.check.ts
+node --experimental-strip-types electron/services/paneContext.check.ts
+node --experimental-strip-types src/utils/agentSignal.check.ts
 node --experimental-strip-types src/utils/blendHex.check.ts
 node --experimental-strip-types src/utils/sftpSort.check.ts
 node --experimental-strip-types src/utils/sftpDrag.check.ts
@@ -546,7 +597,7 @@ Documented so you don't discover them the hard way:
 - **A phone pairs per address, not per device.** Browser storage is scoped to the origin, so a phone linked over Wi-Fi is not linked over the tunnel, and each pairing adds its own entry to the device list.
 - **Cloudflare quick tunnels get a new URL every start**, which by the point above means re-pairing each time — and re-pairing needs you in front of the desktop to scan. Start the tunnel before you leave, or use a named tunnel (not yet supported in-app).
 - **Phone access can't answer connection prompts.** Sessions needing a password, an SSH key, or host-key confirmation must be opened once on the desktop first.
-- **macOS is not supported.** It has never been tested, nothing is built or released for it, and no macOS artifacts exist.
+- **macOS is not supported yet** (coming soon). Nothing is built or released for it today.
 
 ---
 

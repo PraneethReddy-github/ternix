@@ -9,7 +9,7 @@ Run Claude Code and Codex side by side and always know which one needs you.
 
 **Start and watch agents**
 - **Start an agent in a project folder** from the new **Agents** view (under SFTP), the `+` button's right-click menu, or the command palette. Each agent opens in its own tab. If Claude Code or Codex is not installed, Ternix tells you how to install it.
-- **Or just type `claude` or `codex` in a local shell.** Ternix picks it up and shows it in the Agents view like any other agent, and the pane goes back to a normal shell when you quit. Works in bash and zsh on Linux and macOS.
+- **Or just type `claude` or `codex` in a local shell.** Ternix picks it up and shows it in the Agents view like any other agent, and the pane goes back to a normal shell when you quit. Works in bash and zsh on Linux.
 - **A coloured dot shows each agent's state** on its pane, its tab and in the Agents view: grey when ready, pulsing blue while working, amber when it needs you, green when it has finished, red when the turn failed. A pane that needs you also gets an amber outline.
 - **Approvals from subagents count too.** When Claude's subagents wait for your permission, the main agent's pane turns amber.
 - **See where each agent works:** its folder, git branch and listening ports are shown in the Agents view (ports on Linux).
@@ -25,3 +25,4 @@ Run Claude Code and Codex side by side and always know which one needs you.
 
 **Also in this release**
 - Broadcast input skips agent panes, so a broadcast command cannot answer an agent's approval prompt.
+- **New website** at [ternix-dev.web.app](https://ternix-dev.web.app), with real screenshots of every feature, and a refreshed README.

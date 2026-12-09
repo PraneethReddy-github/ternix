@@ -1,0 +1,584 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-09T14:18:12+00:00",
+  "title": "Design System: Ternix",
+  "extensions": {
+    "colorMeta": {
+      "panel": {
+        "role": "neutral",
+        "displayName": "Enamel Panel",
+        "canonical": "oklch(23.7% 0.015 175)",
+        "tonalRamp": [
+          "oklch(15% 0.006 175)",
+          "oklch(26% 0.009 175)",
+          "oklch(37% 0.011 175)",
+          "oklch(48% 0.014 175)",
+          "oklch(59% 0.014 175)",
+          "oklch(70% 0.012 175)",
+          "oklch(82% 0.009 175)",
+          "oklch(95% 0.006 175)"
+        ],
+        "cssVar": "--bg",
+        "theme": "night"
+      },
+      "plate": {
+        "role": "neutral",
+        "displayName": "Plate",
+        "canonical": "oklch(29.5% 0.020 175)",
+        "tonalRamp": [
+          "oklch(15% 0.008 175)",
+          "oklch(26% 0.012 175)",
+          "oklch(37% 0.015 175)",
+          "oklch(48% 0.018 175)",
+          "oklch(59% 0.019 175)",
+          "oklch(70% 0.016 175)",
+          "oklch(82% 0.012 175)",
+          "oklch(95% 0.008 175)"
+        ],
+        "cssVar": "--inset",
+        "theme": "night"
+      },
+      "plate-raised": {
+        "role": "neutral",
+        "displayName": "Raised Plate",
+        "canonical": "oklch(33.3% 0.023 174)",
+        "tonalRamp": [
+          "oklch(15% 0.009 174)",
+          "oklch(26% 0.013 174)",
+          "oklch(37% 0.017 174)",
+          "oklch(48% 0.020 174)",
+          "oklch(59% 0.021 174)",
+          "oklch(70% 0.018 174)",
+          "oklch(82% 0.014 174)",
+          "oklch(95% 0.009 174)"
+        ],
+        "cssVar": "--inset-2",
+        "theme": "night"
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Rule Hairline",
+        "canonical": "oklch(40.2% 0.027 170)",
+        "tonalRamp": [
+          "oklch(15% 0.011 170)",
+          "oklch(26% 0.015 170)",
+          "oklch(37% 0.020 170)",
+          "oklch(48% 0.024 170)",
+          "oklch(59% 0.025 170)",
+          "oklch(70% 0.021 170)",
+          "oklch(82% 0.016 170)",
+          "oklch(95% 0.011 170)"
+        ],
+        "cssVar": "--rule",
+        "theme": "night"
+      },
+      "steel": {
+        "role": "neutral",
+        "displayName": "Idle Steel",
+        "canonical": "oklch(57.2% 0.025 171)",
+        "tonalRamp": [
+          "oklch(15% 0.010 171)",
+          "oklch(26% 0.014 171)",
+          "oklch(37% 0.018 171)",
+          "oklch(48% 0.022 171)",
+          "oklch(59% 0.023 171)",
+          "oklch(70% 0.019 171)",
+          "oklch(82% 0.015 171)",
+          "oklch(95% 0.010 171)"
+        ],
+        "cssVar": "--steel",
+        "theme": "night"
+      },
+      "bone": {
+        "role": "primary",
+        "displayName": "Bone",
+        "canonical": "oklch(92.5% 0.014 93)",
+        "tonalRamp": [
+          "oklch(15% 0.006 93)",
+          "oklch(26% 0.008 93)",
+          "oklch(37% 0.010 93)",
+          "oklch(48% 0.012 93)",
+          "oklch(59% 0.013 93)",
+          "oklch(70% 0.011 93)",
+          "oklch(82% 0.008 93)",
+          "oklch(95% 0.006 93)"
+        ],
+        "cssVar": "--set",
+        "theme": "night"
+      },
+      "dim": {
+        "role": "neutral",
+        "displayName": "Dim Text",
+        "canonical": "oklch(75.6% 0.016 165)",
+        "tonalRamp": [
+          "oklch(15% 0.007 165)",
+          "oklch(26% 0.009 165)",
+          "oklch(37% 0.012 165)",
+          "oklch(48% 0.014 165)",
+          "oklch(59% 0.015 165)",
+          "oklch(70% 0.012 165)",
+          "oklch(82% 0.010 165)",
+          "oklch(95% 0.007 165)"
+        ],
+        "cssVar": "--dim",
+        "theme": "night"
+      },
+      "amber": {
+        "role": "tertiary",
+        "displayName": "Lamp Amber",
+        "canonical": "oklch(77.8% 0.153 74)",
+        "tonalRamp": [
+          "oklch(15% 0.064 74)",
+          "oklch(26% 0.089 74)",
+          "oklch(37% 0.113 74)",
+          "oklch(48% 0.138 74)",
+          "oklch(59% 0.145 74)",
+          "oklch(70% 0.120 74)",
+          "oklch(82% 0.093 74)",
+          "oklch(95% 0.064 74)"
+        ],
+        "cssVar": "--amber",
+        "theme": "night"
+      },
+      "red": {
+        "role": "tertiary",
+        "displayName": "Lamp Red",
+        "canonical": "oklch(61.3% 0.198 31)",
+        "tonalRamp": [
+          "oklch(15% 0.083 31)",
+          "oklch(26% 0.115 31)",
+          "oklch(37% 0.146 31)",
+          "oklch(48% 0.178 31)",
+          "oklch(59% 0.187 31)",
+          "oklch(70% 0.155 31)",
+          "oklch(82% 0.120 31)",
+          "oklch(95% 0.083 31)"
+        ],
+        "cssVar": "--red",
+        "theme": "night"
+      },
+      "red-text": {
+        "role": "tertiary",
+        "displayName": "Lamp Red (text)",
+        "canonical": "oklch(66.0% 0.188 31)",
+        "tonalRamp": [
+          "oklch(15% 0.079 31)",
+          "oklch(26% 0.109 31)",
+          "oklch(37% 0.139 31)",
+          "oklch(48% 0.169 31)",
+          "oklch(59% 0.177 31)",
+          "oklch(70% 0.147 31)",
+          "oklch(82% 0.114 31)",
+          "oklch(95% 0.079 31)"
+        ],
+        "cssVar": "--red-text",
+        "theme": "night"
+      },
+      "green": {
+        "role": "tertiary",
+        "displayName": "Lamp Green",
+        "canonical": "oklch(73.2% 0.125 158)",
+        "tonalRamp": [
+          "oklch(15% 0.052 158)",
+          "oklch(26% 0.072 158)",
+          "oklch(37% 0.093 158)",
+          "oklch(48% 0.113 158)",
+          "oklch(59% 0.118 158)",
+          "oklch(70% 0.098 158)",
+          "oklch(82% 0.076 158)",
+          "oklch(95% 0.052 158)"
+        ],
+        "cssVar": "--green",
+        "theme": "night"
+      },
+      "day-panel": {
+        "role": "neutral",
+        "displayName": "Daylight Enamel",
+        "canonical": "oklch(91.8% 0.014 93)",
+        "tonalRamp": [
+          "oklch(15% 0.006 93)",
+          "oklch(26% 0.008 93)",
+          "oklch(37% 0.010 93)",
+          "oklch(48% 0.012 93)",
+          "oklch(59% 0.013 93)",
+          "oklch(70% 0.011 93)",
+          "oklch(82% 0.008 93)",
+          "oklch(95% 0.006 93)"
+        ],
+        "cssVar": "--bg",
+        "theme": "day"
+      },
+      "day-plate": {
+        "role": "neutral",
+        "displayName": "Daylight Plate",
+        "canonical": "oklch(95.5% 0.010 94)",
+        "tonalRamp": [
+          "oklch(15% 0.004 94)",
+          "oklch(26% 0.006 94)",
+          "oklch(37% 0.007 94)",
+          "oklch(48% 0.009 94)",
+          "oklch(59% 0.009 94)",
+          "oklch(70% 0.007 94)",
+          "oklch(82% 0.006 94)",
+          "oklch(95% 0.004 94)"
+        ],
+        "cssVar": "--inset",
+        "theme": "day"
+      },
+      "day-plate-raised": {
+        "role": "neutral",
+        "displayName": "Daylight Raised Plate",
+        "canonical": "oklch(88.2% 0.018 93)",
+        "tonalRamp": [
+          "oklch(15% 0.008 93)",
+          "oklch(26% 0.010 93)",
+          "oklch(37% 0.013 93)",
+          "oklch(48% 0.016 93)",
+          "oklch(59% 0.017 93)",
+          "oklch(70% 0.014 93)",
+          "oklch(82% 0.011 93)",
+          "oklch(95% 0.008 93)"
+        ],
+        "cssVar": "--inset-2",
+        "theme": "day"
+      },
+      "day-rule": {
+        "role": "neutral",
+        "displayName": "Daylight Rule",
+        "canonical": "oklch(79.8% 0.021 92)",
+        "tonalRamp": [
+          "oklch(15% 0.009 92)",
+          "oklch(26% 0.012 92)",
+          "oklch(37% 0.016 92)",
+          "oklch(48% 0.019 92)",
+          "oklch(59% 0.020 92)",
+          "oklch(70% 0.017 92)",
+          "oklch(82% 0.013 92)",
+          "oklch(95% 0.009 92)"
+        ],
+        "cssVar": "--rule",
+        "theme": "day"
+      },
+      "day-steel": {
+        "role": "neutral",
+        "displayName": "Daylight Steel",
+        "canonical": "oklch(55.6% 0.014 164)",
+        "tonalRamp": [
+          "oklch(15% 0.006 164)",
+          "oklch(26% 0.008 164)",
+          "oklch(37% 0.011 164)",
+          "oklch(48% 0.013 164)",
+          "oklch(59% 0.013 164)",
+          "oklch(70% 0.011 164)",
+          "oklch(82% 0.009 164)",
+          "oklch(95% 0.006 164)"
+        ],
+        "cssVar": "--steel",
+        "theme": "day"
+      },
+      "ink": {
+        "role": "primary",
+        "displayName": "Ink",
+        "canonical": "oklch(25.0% 0.014 173)",
+        "tonalRamp": [
+          "oklch(15% 0.006 173)",
+          "oklch(26% 0.008 173)",
+          "oklch(37% 0.010 173)",
+          "oklch(48% 0.013 173)",
+          "oklch(59% 0.013 173)",
+          "oklch(70% 0.011 173)",
+          "oklch(82% 0.009 173)",
+          "oklch(95% 0.006 173)"
+        ],
+        "cssVar": "--set",
+        "theme": "day"
+      },
+      "day-dim": {
+        "role": "neutral",
+        "displayName": "Daylight Dim Text",
+        "canonical": "oklch(44.1% 0.017 169)",
+        "tonalRamp": [
+          "oklch(15% 0.007 169)",
+          "oklch(26% 0.010 169)",
+          "oklch(37% 0.013 169)",
+          "oklch(48% 0.015 169)",
+          "oklch(59% 0.016 169)",
+          "oklch(70% 0.013 169)",
+          "oklch(82% 0.010 169)",
+          "oklch(95% 0.007 169)"
+        ],
+        "cssVar": "--dim",
+        "theme": "day"
+      },
+      "day-amber": {
+        "role": "tertiary",
+        "displayName": "Daylight Amber",
+        "canonical": "oklch(53.5% 0.118 67)",
+        "tonalRamp": [
+          "oklch(15% 0.050 67)",
+          "oklch(26% 0.068 67)",
+          "oklch(37% 0.087 67)",
+          "oklch(48% 0.106 67)",
+          "oklch(59% 0.112 67)",
+          "oklch(70% 0.093 67)",
+          "oklch(82% 0.072 67)",
+          "oklch(95% 0.050 67)"
+        ],
+        "cssVar": "--amber",
+        "theme": "day"
+      },
+      "day-red": {
+        "role": "tertiary",
+        "displayName": "Daylight Red",
+        "canonical": "oklch(51.0% 0.171 31)",
+        "tonalRamp": [
+          "oklch(15% 0.071 31)",
+          "oklch(26% 0.099 31)",
+          "oklch(37% 0.126 31)",
+          "oklch(48% 0.153 31)",
+          "oklch(59% 0.161 31)",
+          "oklch(70% 0.133 31)",
+          "oklch(82% 0.104 31)",
+          "oklch(95% 0.071 31)"
+        ],
+        "cssVar": "--red",
+        "theme": "day"
+      },
+      "day-green": {
+        "role": "tertiary",
+        "displayName": "Daylight Green",
+        "canonical": "oklch(50.5% 0.105 156)",
+        "tonalRamp": [
+          "oklch(15% 0.044 156)",
+          "oklch(26% 0.061 156)",
+          "oklch(37% 0.077 156)",
+          "oklch(48% 0.094 156)",
+          "oklch(59% 0.099 156)",
+          "oklch(70% 0.082 156)",
+          "oklch(82% 0.064 156)",
+          "oklch(95% 0.044 156)"
+        ],
+        "cssVar": "--green",
+        "theme": "day"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Section headlines, max 17ch."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Hero headline on its plate."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Row and feature headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text, usually in Dim."
+      },
+      "lede": {
+        "displayName": "Lede",
+        "purpose": "Section lede under the headline, 62ch."
+      },
+      "label": {
+        "displayName": "Engraved Label",
+        "purpose": "Uppercase tracked labels: track numbers, protocol tags, levers, nav, captions."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Inline code and keys only."
+      }
+    },
+    "shadows": [
+      {
+        "name": "plate",
+        "value": "0 2px 3px var(--shade), 0 14px 28px -18px var(--shade)",
+        "purpose": "Engraved plates sit slightly proud of the panel."
+      },
+      {
+        "name": "lever-lip",
+        "value": "0 2px 0 -1px var(--rule), 0 6px 14px -10px var(--shade)",
+        "purpose": "Lever and download plates at rest; removed on press."
+      },
+      {
+        "name": "lamp-socket",
+        "value": "inset 0 0 0 2px <surrounding surface>",
+        "purpose": "Ring inside a lit lamp so it reads as set in a socket."
+      },
+      {
+        "name": "shade-night",
+        "value": "rgba(0, 0, 0, 0.45)",
+        "purpose": "--shade in Night."
+      },
+      {
+        "name": "shade-day",
+        "value": "rgba(40, 36, 20, 0.18)",
+        "purpose": "--shade in Day."
+      }
+    ],
+    "motion": [
+      {
+        "name": "control",
+        "value": "120ms ease-out",
+        "purpose": "Border, background and press transitions on levers, rows, screenshots."
+      },
+      {
+        "name": "lamp",
+        "value": "200ms ease-out",
+        "purpose": "Lamp fill and rim changes."
+      },
+      {
+        "name": "route-set",
+        "value": "760ms per route, 420ms stagger, ease-out 1 - 2^(-10t)",
+        "purpose": "Hero routes set one by one on load."
+      },
+      {
+        "name": "blink",
+        "value": "1.4s steps(2, jump-none) infinite",
+        "purpose": "Working lamp; hard on/off, no fade."
+      },
+      {
+        "name": "block-marker",
+        "value": "1800ms loop",
+        "purpose": "Hollow block running down a lit route."
+      },
+      {
+        "name": "press",
+        "value": "translateY(2px)",
+        "purpose": "Lever press."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "stacked-panel",
+        "value": "1099px"
+      },
+      {
+        "name": "single-column",
+        "value": "760px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Lever Plate (set)",
+      "kind": "button",
+      "refersTo": "lever-set",
+      "description": "Primary action, e.g. Download. One per view.",
+      "html": "<a class=\"ds-lever ds-lever-set\" href=\"#\"><svg viewBox=\"0 0 20 20\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\"><path d=\"M10 3v10M5 9l5 5 5-5M4 17h12\"/></svg>Download</a>",
+      "css": ".ds-lever{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 20px;font:700 0.75rem/1 'B612',system-ui,sans-serif;letter-spacing:0.09em;text-transform:uppercase;text-decoration:none;color:var(--text,#e9e6dc);background:var(--inset-2,#2a3a35);border:1px solid var(--steel,#6a7d76);border-radius:2px;box-shadow:0 2px 0 -1px var(--rule,#3a4d46),0 6px 14px -10px var(--shade,rgba(0,0,0,.45));transition:transform 120ms ease-out,background-color 120ms ease-out,border-color 120ms ease-out;cursor:pointer}.ds-lever:hover{border-color:var(--set,#e9e6dc)}.ds-lever:focus-visible{outline:2px solid var(--set,#e9e6dc);outline-offset:3px}.ds-lever:active{transform:translateY(2px);box-shadow:none}.ds-lever-set{background:var(--set,#e9e6dc);color:var(--on-set,#17211e);border-color:var(--set,#e9e6dc)}.ds-lever-set:hover{filter:brightness(0.94)}"
+    },
+    {
+      "name": "Lever Plate",
+      "kind": "button",
+      "refersTo": "lever",
+      "description": "Secondary action, e.g. Source on GitHub.",
+      "html": "<a class=\"ds-lever\" href=\"#\">Source on GitHub</a>",
+      "css": ".ds-lever{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 20px;font:700 0.75rem/1 'B612',system-ui,sans-serif;letter-spacing:0.09em;text-transform:uppercase;text-decoration:none;color:var(--text,#e9e6dc);background:var(--inset-2,#2a3a35);border:1px solid var(--steel,#6a7d76);border-radius:2px;box-shadow:0 2px 0 -1px var(--rule,#3a4d46),0 6px 14px -10px var(--shade,rgba(0,0,0,.45));transition:transform 120ms ease-out,border-color 120ms ease-out;cursor:pointer}.ds-lever:hover{border-color:var(--set,#e9e6dc)}.ds-lever:focus-visible{outline:2px solid var(--set,#e9e6dc);outline-offset:3px}.ds-lever:active{transform:translateY(2px);box-shadow:none}"
+    },
+    {
+      "name": "Engraved Plate",
+      "kind": "card",
+      "refersTo": "plate",
+      "description": "Section header plate: one headline, one lede.",
+      "html": "<header class=\"ds-plate\"><h2 class=\"ds-plate-h\">Split it six ways.</h2><p class=\"ds-plate-p\">Tabs for every session, up to six panes a tab.</p></header>",
+      "css": ".ds-plate{background:var(--inset,#22302c);color:var(--text,#e9e6dc);border:1px solid var(--rule,#3a4d46);outline:1px solid var(--rule,#3a4d46);outline-offset:-6px;box-shadow:0 2px 3px var(--shade,rgba(0,0,0,.45)),0 14px 28px -18px var(--shade,rgba(0,0,0,.45));padding:30px 32px 28px;width:fit-content;max-width:900px}.ds-plate-h{margin:0;font:800 3rem/0.96 'Big Shoulders Display','B612',sans-serif;letter-spacing:0.005em}.ds-plate-p{margin:16px 0 0;font:400 1.0625rem/1.6 'B612',system-ui,sans-serif;color:var(--dim,#a7b3ad);max-width:62ch}"
+    },
+    {
+      "name": "Destination Row",
+      "kind": "custom",
+      "refersTo": "destination",
+      "description": "Route terminus with lamp, track number, server name and protocol tag; lights its route on hover.",
+      "html": "<a class=\"ds-dest\" href=\"#\"><span class=\"ds-lamp ds-lamp-on\"></span><span class=\"ds-label ds-dim\">T-01</span><span class=\"ds-dest-name\">web-01</span><span class=\"ds-label ds-proto\">SSH</span></a>",
+      "css": ".ds-dest{display:grid;grid-template-columns:auto auto 1fr auto;align-items:center;gap:10px;width:320px;height:44px;padding:0 14px 0 12px;text-decoration:none;color:var(--text,#e9e6dc);background:var(--inset,#22302c);border:1px solid var(--rule,#3a4d46);border-radius:2px;transition:border-color 120ms ease-out,background-color 120ms ease-out}.ds-dest:hover,.ds-dest:focus-visible{border-color:var(--set,#e9e6dc);background:var(--inset-2,#2a3a35);outline:none}.ds-label{font:700 0.75rem/1 'B612',system-ui,sans-serif;letter-spacing:0.09em;text-transform:uppercase;font-variant-numeric:tabular-nums}.ds-dim{color:var(--dim,#a7b3ad)}.ds-proto{padding:3px 6px;border:1px solid var(--steel,#6a7d76);border-radius:2px}.ds-dest-name{font:700 0.92rem/1 'B612',system-ui,sans-serif}.ds-lamp{width:14px;height:14px;border-radius:50%;display:inline-block;background:var(--inset-2,#2a3a35);border:1px solid var(--steel,#6a7d76)}.ds-lamp-on{background:var(--green,#59c08a);border-color:var(--green,#59c08a);box-shadow:inset 0 0 0 2px var(--inset,#22302c)}.ds-dest:hover .ds-lamp-on{background:var(--set,#e9e6dc);border-color:var(--set,#e9e6dc)}"
+    },
+    {
+      "name": "Status Lamps",
+      "kind": "custom",
+      "refersTo": "lamp",
+      "description": "Agent status: needs (amber), done (green), failed (red), idle (steel), ready (hollow), working (blinks bone).",
+      "html": "<div class=\"ds-lamps\"><span class=\"ds-l ds-needs\"></span><span class=\"ds-l ds-done\"></span><span class=\"ds-l ds-failed\"></span><span class=\"ds-l ds-idle\"></span><span class=\"ds-l ds-ready\"></span><span class=\"ds-l ds-working\"></span></div>",
+      "css": ".ds-lamps{display:flex;gap:14px;padding:12px;background:var(--bg,#17211e)}.ds-l{width:14px;height:14px;border-radius:50%;display:inline-block;border:1px solid var(--steel,#6a7d76);background:var(--inset-2,#2a3a35)}.ds-needs{background:var(--amber,#f0a62a);border-color:var(--amber,#f0a62a);box-shadow:inset 0 0 0 2px var(--bg,#17211e)}.ds-done{background:var(--green,#59c08a);border-color:var(--green,#59c08a);box-shadow:inset 0 0 0 2px var(--bg,#17211e)}.ds-failed{background:var(--red,#e2442f);border-color:var(--red,#e2442f);box-shadow:inset 0 0 0 2px var(--bg,#17211e)}.ds-idle{background:var(--steel,#6a7d76)}.ds-ready{background:transparent;border:2px solid var(--green,#59c08a)}.ds-working{background:var(--set,#e9e6dc);border-color:var(--set,#e9e6dc);box-shadow:inset 0 0 0 2px var(--bg,#17211e);animation:ds-blink 1.4s steps(2,jump-none) infinite}@keyframes ds-blink{50%{background:transparent}}@media (prefers-reduced-motion:reduce){.ds-working{animation:none}}"
+    },
+    {
+      "name": "Theme Switch",
+      "kind": "button",
+      "refersTo": "switch",
+      "description": "Night/Day panel switch in the header.",
+      "html": "<button class=\"ds-switch\" type=\"button\"><span class=\"ds-switch-lamp\"></span>Night</button>",
+      "css": ".ds-switch{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 12px;font:700 0.75rem/1 'B612',system-ui,sans-serif;letter-spacing:0.09em;text-transform:uppercase;color:var(--text,#e9e6dc);background:var(--inset,#22302c);border:1px solid var(--rule,#3a4d46);border-radius:2px;cursor:pointer}.ds-switch:hover{border-color:var(--steel,#6a7d76)}.ds-switch:focus-visible{outline:2px solid var(--set,#e9e6dc);outline-offset:3px}.ds-switch-lamp{width:10px;height:10px;border-radius:50%;background:var(--set,#e9e6dc);box-shadow:inset 0 0 0 2px var(--inset,#22302c)}"
+    },
+    {
+      "name": "Download Plate",
+      "kind": "button",
+      "refersTo": "download-plate",
+      "description": "One lever plate per build; the visitor's OS lights green.",
+      "html": "<a class=\"ds-dl\" href=\"#\"><span class=\"ds-dl-lamp\"></span><span class=\"ds-dl-os\">Linux</span><span class=\"ds-dl-name\">AppImage</span><span class=\"ds-dl-meta\">142 MB</span><svg viewBox=\"0 0 20 20\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\"><path d=\"M10 3v10M5 9l5 5 5-5M4 17h12\"/></svg></a>",
+      "css": ".ds-dl{display:grid;grid-template-columns:14px 1fr auto;column-gap:12px;row-gap:2px;align-items:center;width:226px;padding:14px;text-decoration:none;color:var(--text,#e9e6dc);font:400 1rem/1.4 'B612',system-ui,sans-serif;background:var(--inset-2,#2a3a35);border:1px solid var(--steel,#6a7d76);border-radius:2px;box-shadow:0 2px 0 -1px var(--rule,#3a4d46),0 6px 14px -10px var(--shade,rgba(0,0,0,.45));transition:border-color 120ms ease-out,transform 120ms ease-out}.ds-dl:hover{border-color:var(--set,#e9e6dc)}.ds-dl:focus-visible{outline:2px solid var(--set,#e9e6dc);outline-offset:3px}.ds-dl:active{transform:translateY(2px);box-shadow:none}.ds-dl-lamp{grid-row:1/4;width:14px;height:14px;border-radius:50%;background:var(--green,#59c08a);border:1px solid var(--green,#59c08a);box-shadow:inset 0 0 0 2px var(--inset-2,#2a3a35)}.ds-dl-os{grid-column:2;font:700 0.75rem/1.2 'B612',system-ui,sans-serif;letter-spacing:0.09em;text-transform:uppercase;color:var(--dim,#a7b3ad)}.ds-dl-name{grid-column:2;font-weight:700}.ds-dl-meta{grid-column:2;font-size:0.8rem;color:var(--dim,#a7b3ad);font-variant-numeric:tabular-nums}.ds-dl svg{grid-row:1/4;grid-column:3}"
+    },
+    {
+      "name": "Operator Log Caption",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "Screenshot caption as a log line: track, time, route, entry.",
+      "html": "<figcaption class=\"ds-log\"><span class=\"ds-log-hi\">T-01</span><time class=\"ds-log-hi\">13:05</time><span>web-01</span><span class=\"ds-log-e\">One tab, three panes: a shell, htop, and the access log.</span></figcaption>",
+      "css": ".ds-log{display:grid;grid-template-columns:4.2em 4.2em minmax(6em,auto) 1fr;gap:14px;align-items:baseline;padding-top:10px;border-top:1px solid var(--rule,#3a4d46);font:700 0.75rem/1.5 'B612',system-ui,sans-serif;letter-spacing:0.09em;text-transform:uppercase;font-variant-numeric:tabular-nums;color:var(--dim,#a7b3ad)}.ds-log-hi{color:var(--text,#e9e6dc)}.ds-log-e{text-transform:none;letter-spacing:0;font-weight:400;font-size:0.86rem}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Signal Box",
+    "overview": "The user's machine is the signal box; every server is a route they set, and Ternix lights it when it is live. Every surface is a piece of an enamelled railway control panel: flat green-black enamel, engraved label plates, lever plates for actions, hairline track lines that bend at 45 degrees, and round indicator lamps whose colour is status and nothing else. The page is a working panel, not a poster of one: routes draw on a real canvas and answer the cursor.\n\nDensity is moderate and orderly, like an instrument panel: generous section spacing, tight engraved labels, tabular numerals everywhere a number appears. Track numbers (\"T-01\") and log-style captions (track, time, route, entry) are the house annotation, not decoration. There are two themes, and they are the same panel: Night is green-black enamel with bone-white set routes; Day is pale enamel under daylight with ink lines. Lamp hues darken in Day so they stay legible on pale enamel.\n\nConfirmed rejections: no glow, no gradients, no glass. Not the category default of a near-black page with a neon accent, a headline-left screenshot-right hero, and three icon cards.",
+    "keyCharacteristics": [
+      "Flat enamel panel with plates set into it by hairlines, not floated by shadow.",
+      "Lamps carry status in four fixed hues; everything else is neutral.",
+      "Engraved uppercase labels with tabular numerals and 0.09em tracking.",
+      "Track lines: steel when idle, bone (Night) or ink (Day) when set, 45-degree bends, butt caps, mitred joints.",
+      "Near-square corners (2px) on every control; only lamps are round."
+    ],
+    "rules": [
+      {
+        "name": "The Lamp Rule",
+        "body": "Amber, red and green mean status and only status. Moving or hovered things that are not status (the block marker running down a lit route, a hot destination's lamp) turn bone, never a lamp hue.",
+        "section": "colors"
+      },
+      {
+        "name": "The Same Panel Rule",
+        "body": "Day is the Night panel under daylight, not a different palette. Every token has a Day counterpart in the same role; lamp hues darken until they read on pale enamel.",
+        "section": "colors"
+      },
+      {
+        "name": "The Engraving Rule",
+        "body": "Labels are B612 bold, uppercase, 0.09em tracking, tabular numerals, 0.75rem. One label style, applied everywhere a plate would be engraved.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Every number that could line up (versions, times, track numbers, sizes) uses tabular numerals.",
+        "section": "typography"
+      },
+      {
+        "name": "The No-Glow Rule",
+        "body": "Nothing emits light. Lamps are flat fills with an inset socket ring; no outer glow, no gradients, no blur, no translucency except the lightbox backdrop and the pane veil.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** take colours from the theme tokens so Night and Day stay the same panel; give every new token a Day counterpart.",
+      "**Do** use the Label style (B612 700, 0.75rem, uppercase, 0.09em, tabular numerals) for every engraved label.",
+      "**Do** keep corners at 2px on controls and square on plates; reserve circles for lamps.",
+      "**Do** caption screenshots as log lines: track number, time, route, entry.",
+      "**Do** draw routes as straight segments with 45-degree bends, steel when idle and bone or ink when set.",
+      "**Do** make pressable plates move 2px down on press and change border to bone on hover, at 120ms ease-out."
+    ],
+    "donts": [
+      "**Don't** use amber, red or green for anything that is not a status.",
+      "**Don't** add glow, gradients, glass or blur.",
+      "**Don't** use rounded cards, pill buttons or soft large radii.",
+      "**Don't** show unavailable options by fading them; dash them.",
+      "**Don't** fall back to a near-black page with a neon accent, a headline-left screenshot-right hero, or a row of icon cards."
+    ]
+  }
+}

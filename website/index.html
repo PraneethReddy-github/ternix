@@ -1,293 +1,441 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark">
 
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ternix — The Terminal You'll Ever Need</title>
+  <title>Ternix: SSH, SFTP, RDP, VNC, Telnet and serial in one terminal</title>
   <meta name="description"
-    content="Ternix is a free, open-source terminal for SSH, Telnet, Serial, RDP, and VNC. Session manager, dual-pane SFTP, port forwarding, session recording, an encrypted SSH key vault, a live system monitor, and end-to-end encrypted access from your phone. Download for Windows and Linux." />
-  <meta property="og:title" content="Ternix — The Terminal You'll Ever Need" />
+    content="Ternix is a free, open-source terminal and session manager for Linux and Windows: SSH, SFTP, RDP, VNC, Telnet and serial in tabs with up to six panes each, plus live status for Claude Code and Codex agents. No account, no cloud sync." />
+  <meta property="og:title" content="Ternix: every server you touch, in one window" />
   <meta property="og:description"
-    content="SSH, Telnet, Serial, RDP, VNC. Sessions, splits, SFTP, tunnels, recordings, an encrypted key vault, and your terminal on your phone. Built for engineers who live in the shell." />
+    content="SSH, SFTP, RDP, VNC, Telnet and serial in tabs with up to six panes, live status lamps for Claude Code and Codex, phone access with end-to-end encryption. Free and MIT licensed." />
   <meta property="og:type" content="website" />
+  <meta property="og:image" content="assets/shots/split-panes.png" />
+  <meta name="color-scheme" content="dark light" />
   <link rel="icon" type="image/png" href="favicon.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@300;400;500;700&display=swap"
-    rel="stylesheet" />
+  <script>
+    // Set the theme before first paint so the page never flashes the wrong one.
+    (function () {
+      var t = localStorage.getItem('ternix_theme') ||
+        (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  <link rel="preload" href="fonts/b612-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="fonts/big-shoulders-display-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="styles.css" />
 </head>
 
 <body>
-  <div class="bg-grid"></div>
+  <a class="skip-link" href="#main">Skip to content</a>
 
-  <!-- Nav -->
-  <nav class="nav" id="nav">
-    <div class="nav-inner">
-      <a href="#" class="nav-logo" id="nav-logo">
-        <span class="logo-icon">&gt;T&lt;</span>
-        <span class="logo-text">Ternix</span>
+  <header class="bar">
+    <div class="bar-inner">
+      <a href="#top" class="brand" aria-label="Ternix, back to top">
+        <span class="brand-mark" aria-hidden="true">&gt;T&lt;</span>
+        <span>ternix</span>
       </a>
-      <div class="nav-right">
-        <a href="https://github.com/PraneethReddy-github/ternix" target="_blank" rel="noopener" class="nav-link"
-          id="nav-github-link">GitHub</a>
-        <button class="theme-toggle" id="theme-toggle" aria-label="Toggle theme">
-          <svg class="theme-icon sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="5" />
-            <line x1="12" y1="1" x2="12" y2="3" />
-            <line x1="12" y1="21" x2="12" y2="23" />
-            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
-            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
-            <line x1="1" y1="12" x2="3" y2="12" />
-            <line x1="21" y1="12" x2="23" y2="12" />
-            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
-            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
-          </svg>
-          <svg class="theme-icon moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-          </svg>
+      <nav class="bar-nav" aria-label="Sections">
+        <a href="#workspace">Workspace</a>
+        <a href="#toolkit">Toolkit</a>
+        <a href="#agents">Agents</a>
+        <a href="#phone">Phone</a>
+        <a href="#source">Source</a>
+      </nav>
+      <div class="bar-end">
+        <button class="switch" id="theme-toggle" type="button" aria-label="Switch between night and day panel">
+          <span class="switch-lamp" aria-hidden="true"></span>
+          <span class="switch-night">Night</span><span class="switch-day">Day</span>
         </button>
+        <a href="#download" class="lever lever-small">Download</a>
       </div>
     </div>
-  </nav>
+  </header>
 
-  <!-- Hero -->
-  <section class="hero" id="hero">
-    <div class="hero-inner">
-      <h1>The terminal you actually<br>want to use.</h1>
-      <p class="hero-sub">SSH, Telnet, Serial, RDP, VNC. Sessions, splits, recordings.<br>Built for engineers who live
-        in the
-        shell.</p>
-      <div class="hero-buttons">
-        <a href="#download" class="btn-download" id="btn-hero-windows">
-          <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
-            <path
-              d="M0 3.449L9.75 2.1v9.451H0m10.949-9.602L24 0v11.4H10.949M0 12.6h9.75v9.451L0 20.699M10.949 12.6H24V24l-12.9-1.801" />
-          </svg>
-          Download for Windows
+  <main id="main">
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <canvas class="mimic" id="mimic" aria-hidden="true"></canvas>
+
+      <div class="hero-plate plate">
+        <h1 id="hero-title">PuTTY, WinSCP and a VNC viewer walk into one window.</h1>
+        <p class="hero-sub">SSH, SFTP, RDP, VNC, Telnet and serial in tabs of up to six panes, plus a lamp that
+          lights when your coding agent needs you.</p>
+        <div class="levers">
+          <a href="#download" class="lever lever-set" id="btn-hero-download">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10M5 9l5 5 5-5M4 17h12" /></svg>
+            <span id="hero-download-label">Download</span>
+          </a>
+          <a href="https://github.com/PraneethReddy-github/ternix" target="_blank" rel="noopener" class="lever">
+            <svg viewBox="0 0 24 24" aria-hidden="true" class="fill"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.2.5-2.3 1.2-3.1-.1-.4-.5-1.6.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.6 18.3 5 18.3 5c.7 1.6.2 2.8.1 3.2.8.8 1.2 1.9 1.2 3.1 0 4.6-2.8 5.6-5.5 6 .4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5z" /></svg>
+            Source on GitHub
+          </a>
+        </div>
+        <p class="hero-meta"><span id="hero-version">Free</span> · Linux and Windows · MIT licence · no account</p>
+      </div>
+
+      <div class="box" id="box" aria-hidden="true">
+        <span class="box-name">ternix</span>
+        <span class="box-sub">T-00 · this machine</span>
+      </div>
+
+      <nav class="dests" aria-label="Routes: what Ternix connects to">
+        <a class="dest" href="#workspace" data-route="0" style="--y: 74%"
+          data-what="A shell in a tab, up to six panes, reconnects without losing scrollback.">
+          <span class="lamp" aria-hidden="true"></span>
+          <span class="dest-id">T-01</span>
+          <span class="dest-name">web-01</span>
+          <span class="dest-proto">SSH</span>
+          <span class="dest-what">A shell in a tab, up to six panes, reconnects without losing scrollback.</span>
         </a>
-        <a href="#download" class="btn-download" id="btn-hero-linux">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"
-            stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="4 17 10 11 4 5"></polyline>
-            <line x1="12" y1="19" x2="20" y2="19"></line>
-          </svg>
-          Download for Linux
+        <a class="dest" href="#sftp" data-route="1" style="--y: 12%"
+          data-what="Drag files in, pause, resume or cancel transfers, edit remote files in place.">
+          <span class="lamp" aria-hidden="true"></span>
+          <span class="dest-id">T-02</span>
+          <span class="dest-name">files-eu-01</span>
+          <span class="dest-proto">SFTP</span>
+          <span class="dest-what">Drag files in, pause, resume or cancel transfers, edit remote files in place.</span>
         </a>
-      </div>
-      <p class="hero-note">Free. Open source. No telemetry.</p>
+        <a class="dest" href="#desktops" data-route="2" style="--y: 27%"
+          data-what="A remote desktop in a tab, next to your shells.">
+          <span class="lamp" aria-hidden="true"></span>
+          <span class="dest-id">T-03</span>
+          <span class="dest-name">design-desktop</span>
+          <span class="dest-proto">RDP</span>
+          <span class="dest-what">A remote desktop in a tab, next to your shells.</span>
+        </a>
+        <a class="dest" href="#desktops" data-route="3" style="--y: 42%"
+          data-what="The lab box with a GUI and no SSH, on the same tab bar.">
+          <span class="lamp" aria-hidden="true"></span>
+          <span class="dest-id">T-04</span>
+          <span class="dest-name">lab-vnc</span>
+          <span class="dest-proto">VNC</span>
+          <span class="dest-what">The lab box with a GUI and no SSH, on the same tab bar.</span>
+        </a>
+        <a class="dest" href="#wire" data-route="4" style="--y: 57%"
+          data-what="For the switch that has never heard of SSH.">
+          <span class="lamp" aria-hidden="true"></span>
+          <span class="dest-id">T-05</span>
+          <span class="dest-name">core-sw-01</span>
+          <span class="dest-proto">Telnet</span>
+          <span class="dest-what">For the switch that has never heard of SSH.</span>
+        </a>
+        <a class="dest" href="#wire" data-route="5" style="--y: 90%"
+          data-what="A console cable to the router, with baud, parity and flow control.">
+          <span class="lamp" aria-hidden="true"></span>
+          <span class="dest-id">T-06</span>
+          <span class="dest-name">edge-rtr-01 console</span>
+          <span class="dest-proto">Serial</span>
+          <span class="dest-what">A console cable to the router, with baud, parity and flow control.</span>
+        </a>
+      </nav>
 
-      <!-- Terminal Animation -->
-      <div class="terminal-wrapper">
-        <div class="terminal-glow"></div>
-        <div class="terminal-window" id="terminal-window">
-          <div class="terminal-titlebar">
-            <div class="terminal-dots">
-              <span class="terminal-dot terminal-dot--red"></span>
-              <span class="terminal-dot terminal-dot--yellow"></span>
-              <span class="terminal-dot terminal-dot--green"></span>
+      <p class="readout" id="readout" aria-hidden="true">
+        <span class="readout-head">Six routes set.</span>
+        <span class="readout-body">Point at one to see what is down the line.</span>
+      </p>
+    </section>
+
+    <div class="line">
+      <svg class="track" id="track" aria-hidden="true"></svg>
+
+      <!-- Workspace -->
+      <section class="sec" id="workspace" aria-labelledby="workspace-title">
+        <div class="wrap">
+          <header class="sec-head plate">
+            <h2 id="workspace-title">Split it six ways. Type into all of them at once.</h2>
+            <p class="lede">Tabs for every session, up to six panes a tab, and broadcast typing for when the same
+              fix goes to every box.</p>
+          </header>
+
+          <figure class="shot shot-lead">
+            <button class="shot-btn" type="button">
+              <img src="assets/shots/split-panes.png" width="1920" height="1080" fetchpriority="high"
+                alt="A Ternix tab on web-01 split into three panes: a shell, htop, and a live nginx access log." />
+            </button>
+            <figcaption class="log">
+              <span class="log-t">T-01</span><time>13:05</time><span class="log-r">web-01</span>
+              <span class="log-e">One tab, three panes: a shell, htop, and the nginx access log.</span>
+            </figcaption>
+          </figure>
+
+          <dl class="spec">
+            <div><dt>Panes</dt><dd>Up to six a tab, two rows of three. Drag the dividers to resize.</dd></div>
+            <div><dt>Broadcast</dt><dd>Type once, and it lands in every pane of every broadcast tab.</dd></div>
+            <div><dt>Command palette</dt><dd><kbd>Ctrl+P</kbd> finds any session or action. Every shortcut can be rebound.</dd></div>
+            <div><dt>Sidebar</dt><dd><kbd>Ctrl+B</kbd> folds it away when the terminals need the width.</dd></div>
+            <div><dt>Detachable tabs</dt><dd>Drag a tab out into its own window, for the second monitor.</dd></div>
+            <div><dt>Auto-reconnect</dt><dd>A dropped session logs back in and keeps its scrollback.</dd></div>
+            <div><dt>Snippets</dt><dd>Saved commands with <code>${VAR}</code> prompts, filled in when you run them.</dd></div>
+            <div><dt>Global search</dt><dd>One box searches sessions and snippets together. A connection log keeps the history.</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <!-- Remote toolkit -->
+      <section class="sec" id="toolkit" aria-labelledby="toolkit-title">
+        <div class="wrap">
+          <header class="sec-head plate">
+            <h2 id="toolkit-title">Every client you kept installed, now a tab.</h2>
+            <p class="lede">File transfers, remote desktops and the odd serial console share one tab bar with your
+              shells. One app to update instead of a folder of them.</p>
+          </header>
+
+          <div class="row row-wide" id="sftp">
+            <div class="row-text">
+              <h3>SFTP that pauses, resumes and cancels when you say so.</h3>
+              <p>Drag files in from the desktop, edit remote files in place, and set permissions with checkboxes
+                instead of octal.</p>
             </div>
-            <span class="terminal-titlebar-text">ternix — praneeth@devbox</span>
+            <figure class="shot">
+              <button class="shot-btn" type="button">
+                <img src="assets/shots/sftp.png" width="1920" height="1080" loading="lazy" decoding="async"
+                  alt="The SFTP file manager beside a shell on files-eu-01: local and remote file lists, and a transfer queue with an upload and a download both done." />
+              </button>
+              <figcaption class="log">
+                <span class="log-t">T-02</span><time>14:03</time><span class="log-r">files-eu-01</span>
+                <span class="log-e">release-1.4.0.tar.gz up, full-backup-2026-11-29.tar.gz down. Both done.</span>
+              </figcaption>
+            </figure>
           </div>
-          <div class="terminal-body" id="terminal-body"><span class="cursor" id="cursor"></span></div>
-        </div>
-      </div>
-    </div>
-  </section>
 
-  <!-- Features -->
-  <section class="features" id="features">
-    <div class="features-inner">
-      <div class="section-eyebrow">What Ternix does</div>
-      <div class="feature-group">Connect</div>
-      <div class="feature-row">
-        <div class="feature-name">SSH</div>
-        <div class="feature-desc">Password, key, agent, and keyboard-interactive auth. Multi-hop jump hosts and host-key
-          pinning</div>
-      </div>
-      <div class="feature-row">
-        <div class="feature-name">Telnet &amp; Serial</div>
-        <div class="feature-desc">Telnet option negotiation, and serial with full baud, parity, and flow control</div>
-      </div>
-      <div class="feature-row">
-        <div class="feature-name">Local Shells</div>
-        <div class="feature-desc">A native PTY — your real shell, with real signals</div>
-      </div>
-      <div class="feature-row">
-        <div class="feature-name">Remote Desktop (RDP / VNC)</div>
-        <div class="feature-desc">Graphical sessions rendered right inside a pane, with native-client fallback</div>
-      </div>
-      <div class="feature-row">
-        <div class="feature-name">Port Forwarding</div>
-        <div class="feature-desc">Local, remote, and dynamic SOCKS5 tunnels with live byte counters</div>
-      </div>
-      <div class="feature-group">Away from the desk</div>
-      <div class="feature-row">
-        <div class="feature-name">Phone Access</div>
-        <div class="feature-desc">Scan a QR and your phone opens a terminal in its browser — its own sessions, or
-          mirroring one already running on your desktop. Over your Wi-Fi, or through a tunnel from anywhere</div>
-      </div>
-      <div class="feature-row">
-        <div class="feature-name">Encrypted End to End</div>
-        <div class="feature-desc">The pairing key travels in the QR, never over the network. Every keystroke is sealed
-          with a key only your two devices hold — including from the tunnel that carries it</div>
-      </div>
-      <div class="feature-group">Files</div>
-      <div class="feature-row">
-        <div class="feature-name">SFTP Dual-Pane Manager</div>
-        <div class="feature-desc">Drag between panes, or drop files straight from your desktop to upload</div>
-      </div>
-      <div class="feature-row">
-        <div class="feature-name">Smart Transfers</div>
-        <div class="feature-desc">Live speed and ETA. Pause, resume, or cancel one file without stopping the rest</div>
-      </div>
-      <div class="feature-group">Keys &amp; secrets</div>
-      <div class="feature-row">
-        <div class="feature-name">SSH Key Vault</div>
-        <div class="feature-desc">Generate, import, and deploy keys — <code>ssh-copy-id</code> without leaving the app
-        </div>
-      </div>
-      <div class="feature-row">
-        <div class="feature-name">Encrypted at Rest</div>
-        <div class="feature-desc">Credentials sealed with AES-256-GCM. Optional master password. Nothing in the cloud
-        </div>
-      </div>
-      <div class="feature-group">Workspace</div>
-      <div class="feature-row">
-        <div class="feature-name">Split Panes &amp; Broadcast</div>
-        <div class="feature-desc">Up to six panes per tab, resized by dragging the dividers. Type once, send to every
-          one of them</div>
-      </div>
-      <div class="feature-row">
-        <div class="feature-name">Tabs &amp; Windows</div>
-        <div class="feature-desc">Tear a tab into its own window without dropping the connection, or split the tab strip
-          into two side-by-side groups</div>
-      </div>
-      <div class="feature-row">
-        <div class="feature-name">Session Recording</div>
-        <div class="feature-desc">Record to asciinema <code>.cast</code> and replay with a scrubbable timeline</div>
-      </div>
-      <div class="feature-row">
-        <div class="feature-name">Live System Monitor</div>
-        <div class="feature-desc">CPU, memory, disk, network, and temperatures — for this machine or the server</div>
-      </div>
-      <div class="feature-row">
-        <div class="feature-name">Command Palette</div>
-        <div class="feature-desc">Ctrl+P to jump to any saved session or action</div>
-      </div>
-      <div class="feature-row">
-        <div class="feature-name">Command Snippets</div>
-        <div class="feature-desc">Reusable commands with <code>${VAR}</code> prompts, global or scoped to one session
-        </div>
-      </div>
-      <div class="feature-group">Make it yours</div>
-      <div class="feature-row">
-        <div class="feature-name">Bring Your Sessions</div>
-        <div class="feature-desc">Import from OpenSSH config, PuTTY, WinSCP, MobaXterm, Tabby, or CSV</div>
-      </div>
-      <div class="feature-row">
-        <div class="feature-name">Themes</div>
-        <div class="feature-desc">12 built-in themes, a full ANSI theme builder, and custom CSS</div>
-      </div>
-      <div class="feature-row">
-        <div class="feature-name">Cross-Platform</div>
-        <div class="feature-desc">Runs natively on Windows and Linux</div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Download Section -->
-  <section class="download-section" id="download">
-    <div class="download-inner">
-      <div class="section-eyebrow">Download</div>
-      <h2 class="download-title" id="download-title">Get Ternix</h2>
-      <p class="download-subtitle" id="download-date">Loading latest release…</p>
-
-      <!-- Loading -->
-      <div class="loading-state" id="loading-state">
-        <div class="spinner"></div>
-        <p>Fetching latest release…</p>
-      </div>
-
-      <!-- Download Cards -->
-      <div class="download-grid" id="download-grid" style="display:none">
-        <!-- Windows -->
-        <div class="download-card">
-          <div class="download-card-header">
-            <div class="os-icon os-icon-win">
-              <svg viewBox="0 0 24 24" fill="currentColor">
-                <path
-                  d="M0 3.449L9.75 2.1v9.451H0m10.949-9.602L24 0v11.4H10.949M0 12.6h9.75v9.451L0 20.699M10.949 12.6H24V24l-12.9-1.801" />
-              </svg>
+          <div class="row row-flip">
+            <div class="row-text">
+              <h3>SSH with tunnels, checked host keys, and a key vault.</h3>
+              <p>Keys live encrypted in the vault and deploy to a server in one click. Port forwarding tunnels come
+                up with the session, and a changed host key gets noticed.</p>
             </div>
-            <div>
-              <h3 class="os-name">Windows</h3>
-              <p class="os-meta">Windows 10/11 · x64</p>
-            </div>
+            <figure class="shot">
+              <button class="shot-btn crop" type="button" style="--rx:600;--ry:420;--rw:720;--rh:250">
+                <img src="assets/shots/key-vault.png" width="1920" height="1080" loading="lazy" decoding="async"
+                  alt="The SSH key vault holding an ed25519 key called demo-laptop, with import and generate buttons." />
+              </button>
+              <figcaption class="log">
+                <span class="log-t">T-00</span><time>--:--</time><span class="log-r">ternix</span>
+                <span class="log-e">Key vault: one ed25519 key, deployed to one server.</span>
+              </figcaption>
+            </figure>
           </div>
-          <div class="download-options" id="windows-options"></div>
 
-
-        </div>
-        <!-- Linux -->
-        <div class="download-card">
-          <div class="download-card-header">
-            <div class="os-icon os-icon-linux">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                stroke-linejoin="round">
-                <polyline points="4 17 10 11 4 5"></polyline>
-                <line x1="12" y1="19" x2="20" y2="19"></line>
-              </svg>
+          <div class="row" id="desktops">
+            <div class="row-text">
+              <h3>RDP and VNC, without a second app.</h3>
+              <p>Graphical sessions open in a tab like everything else, so the box that only speaks GUI stops being
+                a separate ritual.</p>
             </div>
-            <div>
-              <h3 class="os-name">Linux</h3>
-              <p class="os-meta">Ubuntu · Debian · AppImage</p>
-            </div>
+            <figure class="shot">
+              <button class="shot-btn" type="button">
+                <img src="assets/shots/remote-desktop.png" width="1920" height="1080" loading="lazy" decoding="async"
+                  alt="A remote desktop session to win-jumpbox open inside a Ternix tab, showing a file manager window." />
+              </button>
+              <figcaption class="log">
+                <span class="log-t">T-07</span><time>13:06</time><span class="log-r">win-jumpbox</span>
+                <span class="log-e">Remote desktop in a tab, two tabs over from the shells.</span>
+              </figcaption>
+            </figure>
           </div>
-          <div class="download-options" id="linux-options"></div>
-        </div>
-      </div>
 
-      <!-- Error -->
-      <div class="error-state" id="error-state" style="display:none">
-        <p>Could not fetch release info. <a href="https://github.com/PraneethReddy-github/ternix/releases/latest"
-            target="_blank">View on GitHub →</a></p>
-      </div>
+          <div class="row row-flip">
+            <div class="row-text">
+              <h3>Record it. Replay it. Scrub back to the typo.</h3>
+              <p>Sessions record to asciinema and play back with a timeline, for audits, demos, and proving it was
+                already broken when you got there.</p>
+            </div>
+            <figure class="shot">
+              <button class="shot-btn crop" type="button" style="--rx:582;--ry:312;--rw:756;--rh:456">
+                <img src="assets/shots/recording.png" width="1920" height="1080" loading="lazy" decoding="async"
+                  alt="The recording player replaying a web-01 terminal session, with a scrubbable timeline." />
+              </button>
+              <figcaption class="log">
+                <span class="log-t">T-01</span><time>--:--</time><span class="log-r">web-01</span>
+                <span class="log-e">Playback of a recorded session, scrubbed halfway.</span>
+              </figcaption>
+            </figure>
+          </div>
+
+          <div class="row" id="themes">
+            <div class="row-text">
+              <h3>Twelve themes, for a window you stare at all day.</h3>
+              <p>Pick one in Appearance, along with the font, size and cursor.</p>
+            </div>
+            <figure class="shot">
+              <button class="shot-btn" type="button">
+                <img src="assets/shots/themes.png" width="1920" height="1080" loading="lazy" decoding="async"
+                  alt="Appearance settings listing the twelve built-in themes, with Tokyo Night selected, and font and cursor options." />
+              </button>
+              <figcaption class="log">
+                <span class="log-t">T-00</span><time>--:--</time><span class="log-r">ternix</span>
+                <span class="log-e">Settings, Appearance: Tokyo Night selected.</span>
+              </figcaption>
+            </figure>
+          </div>
+
+          <dl class="spec" id="wire">
+            <div><dt>Telnet and serial</dt><dd>For the switch that predates SSH, and the router on the end of a
+                console cable, with baud, parity and flow control.</dd></div>
+            <div><dt>System monitor</dt><dd>CPU, memory, disk and network for the machine you are on.</dd></div>
+            <div><dt>Import</dt><dd>From OpenSSH config, PuTTY, MobaXterm, Termius or CSV. Export again when you
+                change your mind.</dd></div>
+            <div><dt>Folders and tags</dt><dd>For the hundred hosts called something like <code>prod-2</code>.</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <!-- Agents -->
+      <section class="sec" id="agents" aria-labelledby="agents-title">
+        <div class="wrap">
+          <header class="sec-head plate">
+            <h2 id="agents-title">Which agent is waiting on you? Check the lamp.</h2>
+            <p class="lede">Claude Code and Codex run in local panes, and every pane carries a lamp for what its agent
+              is doing. <kbd>Ctrl+Shift+J</kbd> jumps to the next one that needs you.</p>
+          </header>
+          <div class="board">
+            <ul class="legend" aria-label="Agent states. Choose one to highlight its panes in the screenshot.">
+              <li><button type="button" data-state="needs" aria-pressed="false">
+                  <span class="lamp lamp-needs" aria-hidden="true"></span><b>Needs you</b><span class="count">2</span>
+                  <span class="desc">Waiting on an approval or an answer.</span></button></li>
+              <li><button type="button" data-state="done" aria-pressed="false">
+                  <span class="lamp lamp-done" aria-hidden="true"></span><b>Finished</b><span class="count">3</span>
+                  <span class="desc">The turn is done. Go read it.</span></button></li>
+              <li><button type="button" data-state="idle" aria-pressed="false">
+                  <span class="lamp lamp-idle" aria-hidden="true"></span><b>Idle</b><span class="count">1</span>
+                  <span class="desc">Nothing running, nothing asked.</span></button></li>
+              <li><button type="button" data-state="working" aria-pressed="false">
+                  <span class="lamp lamp-working" aria-hidden="true"></span><b>Working</b><span class="count">0</span>
+                  <span class="desc">A turn is running. Leave it be.</span></button></li>
+              <li><button type="button" data-state="ready" aria-pressed="false">
+                  <span class="lamp lamp-ready" aria-hidden="true"></span><b>Ready</b><span class="count">0</span>
+                  <span class="desc">Started and waiting for a first prompt.</span></button></li>
+              <li><button type="button" data-state="failed" aria-pressed="false">
+                  <span class="lamp lamp-failed" aria-hidden="true"></span><b>Turn failed</b><span class="count">0</span>
+                  <span class="desc">The turn ended in an error.</span></button></li>
+            </ul>
+
+            <figure class="shot">
+              <button class="shot-btn" type="button">
+                <img src="assets/shots/agents-gathered.png" width="1920" height="1080" loading="lazy" decoding="async"
+                  alt="Six coding agents gathered into one tab: two need you, three have finished, and one is idle." />
+                <span class="panemap" id="panemap" aria-hidden="true">
+                  <span class="pane" data-state="idle" style="--x:16.25%;--t:6.3%"></span>
+                  <span class="pane" data-state="done" style="--x:44.17%;--t:6.3%"></span>
+                  <span class="pane" data-state="needs" style="--x:72.08%;--t:6.3%"></span>
+                  <span class="pane" data-state="done" style="--x:16.25%;--t:52.04%"></span>
+                  <span class="pane" data-state="done" style="--x:44.17%;--t:52.04%"></span>
+                  <span class="pane" data-state="needs" style="--x:72.08%;--t:52.04%"></span>
+                </span>
+              </button>
+              <figcaption class="log">
+                <span class="log-t">T-00</span><time>14:04</time><span class="log-r">ternix</span>
+                <span class="log-e">Six agents gathered into one tab. Two want a yes or no.</span>
+              </figcaption>
+            </figure>
+          </div>
+
+          <dl class="spec">
+            <div><dt>Gather</dt><dd>Pull up to six agents into one tab without restarting them.</dd></div>
+            <div><dt>Keep count</dt><dd>The Agents view and the status bar both count who is waiting.
+                <kbd>Ctrl+Shift+J</kbd> goes to the next one from anywhere.</dd></div>
+            <div><dt>Local panes</dt><dd>Lamps track agents running on this machine. On SSH hosts, a bell or an OSC
+                notification marks the pane instead.</dd></div>
+            <div><dt>Just type it</dt><dd>On Linux, typing <code>claude</code> or <code>codex</code> in a local
+                shell is picked up as an agent.</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <!-- Phone -->
+      <section class="sec" id="phone" aria-labelledby="phone-title">
+        <div class="wrap">
+          <header class="sec-head plate">
+            <h2 id="phone-title">Answer the agent from the sofa.</h2>
+            <p class="lede">Your phone gets every live session on the desktop, agents included. End-to-end encrypted
+              between the two.</p>
+          </header>
+          <div class="row row-phone">
+            <figure class="shot shot-phone">
+              <button class="shot-btn crop crop-phone" type="button" style="--rx:1458;--ry:98;--rw:414;--rh:867">
+                <img src="assets/shots/phone.png" width="1920" height="1080" loading="lazy" decoding="async"
+                  alt="A linked phone listing the desktop's live sessions: Claude Code and Codex agents, a local shell, web-01, db-01, core-sw-01 and the edge-rtr-01 console." />
+              </button>
+              <figcaption class="log">
+                <span class="log-t">T-00</span><time>--:--</time><span class="log-r">ternix</span>
+                <span class="log-e">All live sessions.</span>
+              </figcaption>
+            </figure>
+            <dl class="spec spec-single">
+              <div><dt>Open</dt><dd>Pick any live session from the list on the phone, or start a new one there.</dd></div>
+              <div><dt>Mirror</dt><dd>A pane already running on the desktop shows up on the phone, sized by the
+                  desktop. Type into it, approve the agent, put the phone down.</dd></div>
+              <div><dt>Encrypted</dt><dd>End-to-end between the phone and your desktop.</dd></div>
+            </dl>
+          </div>
+        </div>
+      </section>
+
+      <!-- Open source -->
+      <section class="sec" id="source" aria-labelledby="source-title">
+        <div class="wrap">
+          <header class="sec-head plate">
+            <h2 id="source-title">No account. No cloud sync. No invoice.</h2>
+            <p class="lede">Ternix is free and open source under the MIT licence. Your sessions stay on your machine,
+              and there is nothing to sign up for.</p>
+          </header>
+          <p class="source-link"><a class="lever" href="https://github.com/PraneethReddy-github/ternix" target="_blank"
+              rel="noopener">Read the source before you trust it</a></p>
+        </div>
+      </section>
+
+      <!-- Download -->
+      <section class="sec sec-download" id="download" aria-labelledby="download-title">
+        <div class="wrap">
+          <header class="sec-head plate">
+            <h2 id="download-title">Linux or Windows. Pick a build.</h2>
+            <p class="lede" id="download-date">Asking GitHub for the latest release…</p>
+          </header>
+
+          <p class="loading" id="loading-state" role="status"><span class="lamp lamp-working" aria-hidden="true"></span>
+            Fetching the release list…</p>
+
+          <div class="lever-row" id="download-grid" hidden>
+            <div class="dl-group" id="card-linux"><div class="dl-opts" id="linux-options"></div></div>
+            <div class="dl-group" id="card-windows"><div class="dl-opts" id="windows-options"></div></div>
+            <p class="dl dl-none" aria-disabled="true">
+              <span class="lamp" aria-hidden="true"></span>
+              <span class="dl-name">macOS</span>
+              <span class="dl-meta">Coming soon.</span>
+            </p>
+          </div>
+
+          <p class="error" id="error-state" role="alert" hidden>GitHub did not answer with the release list.
+            <a href="https://github.com/PraneethReddy-github/ternix/releases/latest" target="_blank"
+              rel="noopener">Download from the releases page</a> instead.</p>
+
+          <p class="dl-note">Linux builds are x64 and need glibc 2.35 or later. Install the .deb with
+            <code>sudo apt install ./file.deb</code> so APT pulls in its dependencies. Windows builds are x64.</p>
+        </div>
+      </section>
     </div>
-  </section>
+  </main>
 
-  <!-- GitHub Section -->
-  <section class="github-section" id="github-section">
-    <div class="github-inner">
-      <h2 class="github-title">Ternix is open source</h2>
-      <p class="github-desc">Browse the code, open issues, or contribute.</p>
-      <a href="https://github.com/PraneethReddy-github/ternix" target="_blank" rel="noopener" class="btn-outlined"
-        id="btn-view-github">View on GitHub →</a>
-    </div>
-  </section>
-
-  <!-- Footer -->
-  <footer class="footer" id="footer">
-    <div class="footer-inner">
-      <div class="footer-top">
-        <div class="footer-brand">
-          <span class="logo-icon">&gt;T&lt;</span>
-          <span class="logo-text">Ternix</span>
-        </div>
-        <div class="footer-links">
-          <a href="https://github.com/PraneethReddy-github/ternix" target="_blank">GitHub</a>
-          <a href="https://github.com/PraneethReddy-github/ternix/releases" target="_blank">Releases</a>
-          <a href="https://github.com/PraneethReddy-github/ternix/issues" target="_blank">Issues</a>
-          <a href="https://github.com/PraneethReddy-github/ternix/blob/main/LICENSE" target="_blank">MIT License</a>
-        </div>
-      </div>
-      <div class="footer-bottom">
-        <p>© 2026 Ternix. Built by Praneeth. Open source under MIT License.</p>
-      </div>
+  <footer class="foot">
+    <div class="wrap foot-inner">
+      <span class="brand brand-foot">ternix</span>
+      <nav class="foot-links" aria-label="Project links">
+        <a href="https://github.com/PraneethReddy-github/ternix" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/PraneethReddy-github/ternix/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="https://github.com/PraneethReddy-github/ternix/issues" target="_blank" rel="noopener">Issues</a>
+        <a href="https://github.com/PraneethReddy-github/ternix/blob/main/LICENSE" target="_blank" rel="noopener">MIT licence</a>
+      </nav>
     </div>
   </footer>
+
+  <dialog class="lightbox" id="lightbox" aria-labelledby="lightbox-caption">
+    <form method="dialog" class="lightbox-bar">
+      <p class="lightbox-caption" id="lightbox-caption"></p>
+      <button class="lever lever-small" type="submit">Close <span class="key">Esc</span></button>
+    </form>
+    <div class="lightbox-stage" id="lightbox-stage"></div>
+  </dialog>
 
   <script src="app.js"></script>
 </body>
