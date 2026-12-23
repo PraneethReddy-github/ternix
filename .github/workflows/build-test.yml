@@ -27,13 +27,13 @@ jobs:
         # Windows ARM64 is the exception: node-gyp finds no Visual Studio on GitHub's ARM image, so it
         # is cross-compiled here and tested on ARM hardware in test-windows-arm64.
         include:
-          - { name: Windows x64, os: windows, arch: x64, runner: windows-2022 }
-          - { name: Windows ARM64, os: windows, arch: arm64, runner: windows-2022 }
+          - { name: Windows x64, os: windows, dir: win, arch: x64, runner: windows-2022 }
+          - { name: Windows ARM64, os: windows, dir: win, arch: arm64, runner: windows-2022 }
           # Native modules link against the build host's glibc. Keep Linux on the supported baseline.
-          - { name: Linux x64, os: linux, arch: x64, runner: ubuntu-22.04 }
-          - { name: Linux ARM64, os: linux, arch: arm64, runner: ubuntu-22.04-arm }
-          - { name: macOS Apple Silicon, os: macos, arch: arm64, runner: macos-15 }
-          - { name: macOS Intel, os: macos, arch: x64, runner: macos-15-intel }
+          - { name: Linux x64, os: linux, dir: linux, arch: x64, runner: ubuntu-22.04 }
+          - { name: Linux ARM64, os: linux, dir: linux, arch: arm64, runner: ubuntu-22.04-arm }
+          - { name: macOS Apple Silicon, os: macos, dir: mac, arch: arm64, runner: macos-15 }
+          - { name: macOS Intel, os: macos, dir: mac, arch: x64, runner: macos-15-intel }
     defaults:
       run:
         shell: bash
@@ -117,13 +117,14 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ternix-${{ matrix.os }}-${{ matrix.arch }}
+          # One folder for every pattern, so the files sit at the top of the artifact.
           path: |
-            dist-electron/*/*.exe
-            dist-electron/*/*.AppImage
-            dist-electron/*/*.deb
-            dist-electron/*/*.dmg
-            dist-electron/*/*.zip
-            dist-electron/*/latest*.yml
+            dist-electron/${{ matrix.dir }}/*.exe
+            dist-electron/${{ matrix.dir }}/*.AppImage
+            dist-electron/${{ matrix.dir }}/*.deb
+            dist-electron/${{ matrix.dir }}/*.dmg
+            dist-electron/${{ matrix.dir }}/*.zip
+            dist-electron/${{ matrix.dir }}/latest*.yml
           retention-days: 7
           if-no-files-found: error
 
