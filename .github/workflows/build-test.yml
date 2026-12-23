@@ -66,8 +66,16 @@ jobs:
           sudo gem install fpm --no-document
           echo USE_SYSTEM_FPM=true >> "$GITHUB_ENV"
 
-      # postinstall rebuilds the native modules for Electron.
-      - run: npm ci
+      - name: Install dependencies
+        # postinstall rebuilds the native modules for Electron. serialport has no Windows ARM64
+        # binary and its own install script cannot compile one on current Node, so run only ours there.
+        run: |
+          if [ "${{ matrix.os }}-${{ matrix.arch }}" = windows-arm64 ]; then
+            npm ci --ignore-scripts
+            npm run postinstall
+          else
+            npm ci
+          fi
 
       - name: Build (Windows x64)
         if: matrix.os == 'windows' && matrix.arch == 'x64'

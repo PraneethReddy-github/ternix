@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ternix: SSH, SFTP, RDP, VNC, Telnet and serial in one terminal</title>
   <meta name="description"
-    content="Ternix is a free, open-source terminal and session manager for Linux and Windows: SSH, SFTP, RDP, VNC, Telnet and serial in tabs with up to six panes each, plus live status for Claude Code and Codex agents. No account, no cloud sync." />
+    content="Ternix is a free, open-source terminal and session manager for Linux, Windows and macOS: SSH, SFTP, RDP, VNC, Telnet and serial in tabs with up to six panes each, plus live status for Claude Code and Codex agents. No account, no cloud sync." />
   <meta property="og:title" content="Ternix: every server you touch, in one window" />
   <meta property="og:description"
     content="SSH, SFTP, RDP, VNC, Telnet and serial in tabs with up to six panes, live status lamps for Claude Code and Codex, phone access with end-to-end encryption. Free and MIT licensed." />
@@ -71,7 +71,7 @@
             Source on GitHub
           </a>
         </div>
-        <p class="hero-meta"><span id="hero-version">Free</span> · Linux and Windows · MIT licence · no account</p>
+        <p class="hero-meta"><span id="hero-version">Free</span> · Linux, Windows and macOS · MIT licence · no account</p>
       </div>
 
       <div class="box" id="box" aria-hidden="true">
@@ -337,7 +337,7 @@
                 <kbd>Ctrl+Shift+J</kbd> goes to the next one from anywhere.</dd></div>
             <div><dt>Local panes</dt><dd>Lamps track agents running on this machine. On SSH hosts, a bell or an OSC
                 notification marks the pane instead.</dd></div>
-            <div><dt>Just type it</dt><dd>On Linux, typing <code>claude</code> or <code>codex</code> in a local
+            <div><dt>Just type it</dt><dd>On Linux and macOS, typing <code>claude</code> or <code>codex</code> in a local
                 shell is picked up as an agent.</dd></div>
           </dl>
         </div>
@@ -389,7 +389,7 @@
       <section class="sec sec-download" id="download" aria-labelledby="download-title">
         <div class="wrap">
           <header class="sec-head plate">
-            <h2 id="download-title">Linux or Windows. Pick a build.</h2>
+            <h2 id="download-title">Linux, Windows or macOS. Pick a build.</h2>
             <p class="lede" id="download-date">Asking GitHub for the latest release…</p>
           </header>
 
@@ -399,19 +399,18 @@
           <div class="lever-row" id="download-grid" hidden>
             <div class="dl-group" id="card-linux"><div class="dl-opts" id="linux-options"></div></div>
             <div class="dl-group" id="card-windows"><div class="dl-opts" id="windows-options"></div></div>
-            <p class="dl dl-none" aria-disabled="true">
-              <span class="lamp" aria-hidden="true"></span>
-              <span class="dl-name">macOS</span>
-              <span class="dl-meta">Coming soon.</span>
-            </p>
+            <div class="dl-group" id="card-macos"><div class="dl-opts" id="macos-options"></div></div>
           </div>
 
           <p class="error" id="error-state" role="alert" hidden>GitHub did not answer with the release list.
             <a href="https://github.com/PraneethReddy-github/ternix/releases/latest" target="_blank"
               rel="noopener">Download from the releases page</a> instead.</p>
 
-          <p class="dl-note">Linux builds are x64 and need glibc 2.35 or later. Install the .deb with
-            <code>sudo apt install ./file.deb</code> so APT pulls in its dependencies. Windows builds are x64.</p>
+          <p class="dl-note">Linux builds need glibc 2.35 or later. Install the .deb with
+            <code>sudo apt install ./file.deb</code> so APT pulls in its dependencies. ARM64 is for Raspberry Pi, Snapdragon laptops and other ARM machines;
+            most PCs are x64.</p>
+          <p class="dl-note">macOS builds need macOS 11 or later. They are not signed by Apple, so the first launch is
+            blocked: open Ternix once, then choose <b>Open Anyway</b> in System Settings, Privacy &amp; Security.</p>
         </div>
       </section>
     </div>

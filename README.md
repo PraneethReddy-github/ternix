@@ -4,7 +4,7 @@
   </h1>
   <h1>Ternix</h1>
   <p><strong>One terminal. Everything.</strong></p>
-  <p>SSH, SFTP, RDP, VNC, Telnet and serial in tabs of up to six panes, plus live status for your Claude Code and Codex agents. Free and open source for Linux and Windows.</p>
+  <p>SSH, SFTP, RDP, VNC, Telnet and serial in tabs of up to six panes, plus live status for your Claude Code and Codex agents. Free and open source for Linux, Windows and macOS.</p>
 
   <p>
     <a href="https://ternix-dev.web.app"><strong>Website</strong></a> ·
@@ -15,7 +15,7 @@
   <p>
     <img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-blue.svg" />
     <img alt="Version" src="https://img.shields.io/badge/version-1.4.3-green.svg" />
-    <img alt="Platform" src="https://img.shields.io/badge/platform-Linux%20%7C%20Windows-lightgrey.svg" />
+    <img alt="Platform" src="https://img.shields.io/badge/platform-Linux%20%7C%20Windows%20%7C%20macOS-lightgrey.svg" />
     <img alt="Electron" src="https://img.shields.io/badge/Electron-33-47848F?logo=electron" />
     <img alt="React" src="https://img.shields.io/badge/React-18-61DAFB?logo=react" />
     <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript" />
@@ -37,7 +37,7 @@
 
 **Coding agents**
 
-- **Run Claude Code and Codex side by side.** Start one in a project folder from the Agents view, or just type `claude` / `codex` in a local shell (Linux).
+- **Run Claude Code and Codex side by side.** Start one in a project folder from the Agents view, or just type `claude` / `codex` in a local shell (Linux and macOS).
 - **See which one needs you.** A dot on every agent's pane, tab and Agents-view row shows whether it is working, needs you, finished or failed.
 - **Get pinged.** Desktop notifications while Ternix is in the background, and `Ctrl+Shift+J` jumps to the next agent waiting on you.
 - **Watch them together.** Gather up to six agents into one tab without restarting them.
@@ -47,7 +47,7 @@ Status tracking works for agents in local panes. On SSH hosts, Ternix still flag
 
 Everything is stored **locally** in a SQLite database. Credentials are encrypted at rest with AES-256-GCM. There is no account and no cloud sync.
 
-**Download:** grab the latest build from [GitHub Releases](https://github.com/PraneethReddy-github/ternix/releases) — Linux (AppImage/deb) and Windows (NSIS installer/portable). macOS is coming soon.
+**Download:** grab the latest build from [GitHub Releases](https://github.com/PraneethReddy-github/ternix/releases) — Linux (AppImage/deb), Windows (installer/portable) and macOS (dmg/zip), each for x64 and ARM64. See [Installation](#-installation) for which file to pick.
 
 ---
 
@@ -75,11 +75,11 @@ Everything is stored **locally** in a SQLite database. Credentials are encrypted
 ### 🤖 Coding Agents
 
 - **Start Claude Code or Codex** in a project folder from the **Agents** view, the `+` button's right-click menu, or the command palette. Each agent opens in its own tab.
-- **Or type `claude` / `codex` in a local bash or zsh shell** (Linux): Ternix loads small shell functions after your own startup files, so the run shows up in the Agents view with its status, and the pane returns to a normal shell when it exits.
+- **Or type `claude` / `codex` in a local bash or zsh shell** (Linux and macOS): Ternix loads small shell functions after your own startup files, so the run shows up in the Agents view with its status, and the pane returns to a normal shell when it exits.
 - **See every agent's state at a glance**: working, needs you, finished or failed, on the pane, its tab and in the Agents view. Claude Code reports through hooks that Ternix adds when it starts it; Codex reports through its terminal title and notifications. This works for agents in local panes only.
 - **Any terminal can ask for attention**: a bell, or an OSC 9 / OSC 777 / OSC 99 notification (`printf '\e]9;Build done\a'`), from a pane you are not looking at marks it until you open it. This covers agents started by hand and agents on SSH hosts. For Claude Code started that way, set `preferredNotifChannel` to `terminal_bell`.
 - **Desktop notifications** while Ternix is in the background; click one to jump to the pane.
-- **Folder, git branch and listening ports** of each local pane in the Agents view (ports on Linux).
+- **Folder, git branch and listening ports** of each local pane in the Agents view (on Windows and macOS: the folder the pane started in, and no ports).
 - **Agents come back after a restart** with "Restore last session": Claude Code resumes its conversation, Codex its latest session in that folder.
 - **Next that needs you** (`Ctrl+Shift+J`) in the status bar, the Agents view and the command palette cycles through the panes waiting on you.
 - **Gather all agents into one tab** to watch up to six of them side by side. Their sessions keep running while they move, and **Move pane to new tab** in a pane's right-click menu splits one back out.
@@ -92,8 +92,8 @@ Everything is stored **locally** in a SQLite database. Credentials are encrypted
 | **Telnet** | Raw TCP with IAC option negotiation — NAWS (window size, re-sent on resize), terminal-type (`xterm-256color`), suppress-go-ahead, and echo. Auto-login on `login:` / `password:` prompt detection. |
 | **Serial / COM** | Native `serialport`. Port enumeration with manufacturer names. Baud 300–921600, 7/8 data bits, 1/1.5/2 stop bits, parity (none/even/odd/mark/space), flow control (RTS/CTS or XON/XOFF). |
 | **Local shell** | Native PTY via `node-pty`. Defaults to `$SHELL` (or `/bin/bash`) on Unix and `$COMSPEC` (or PowerShell) on Windows. Custom shell, args, cwd, and env supported. |
-| **VNC** | Embedded in-pane viewer (noVNC) over a loopback, token-gated WebSocket↔TCP bridge. VNC password auth. Scales and centres to the pane. Falls back to a native client (`vncviewer`, `xtigervncviewer`, Remmina on Linux; TightVNC on Windows). |
-| **RDP** | Embedded in-pane viewer (Apache Guacamole) through a local `guacd` daemon on **Linux**. guacd reachability is probed automatically; when it's unavailable — and always on Windows — Ternix hands off to a native client (`mstsc`, with credentials pre-stashed via `cmdkey`, or `xfreerdp`/`wlfreerdp`). guacd host/port configurable in Settings → Advanced. |
+| **VNC** | Embedded in-pane viewer (noVNC) over a loopback, token-gated WebSocket↔TCP bridge. VNC password auth. Scales and centres to the pane. Falls back to a native client (`vncviewer`, `xtigervncviewer`, Remmina on Linux; TightVNC on Windows; Screen Sharing on macOS). |
+| **RDP** | Embedded in-pane viewer (Apache Guacamole) through a local `guacd` daemon on **Linux**. guacd reachability is probed automatically; when it's unavailable — and always on Windows — Ternix hands off to a native client (`mstsc`, with credentials pre-stashed via `cmdkey`, `xfreerdp`/`wlfreerdp`, or Windows App on macOS). guacd host/port configurable in Settings → Advanced. |
 
 ### 🖥️ Terminal
 
@@ -175,7 +175,7 @@ A **changed** host key always raises a warning dialog showing both the stored an
 
 ### 🔒 Vault & Security
 
-- **Keychain mode** (default) — a random 256-bit key is generated on first run and kept in your OS credential store (Windows Credential Manager, Linux Secret Service). The vault is always unlocked.
+- **Keychain mode** (default) — a random 256-bit key is generated on first run and kept in your OS credential store (Windows Credential Manager, macOS Keychain, Linux Secret Service). The vault is always unlocked.
 - **Master-password mode** — the key is derived with **PBKDF2 (100,000 iterations, SHA-512)** and never written anywhere. Setting, changing, or removing the master password re-encrypts every stored secret in a single transaction.
 - Encrypted at rest: SSH passwords, key passphrases, VNC passwords, and private keys. Blobs are `[IV | GCM tag | ciphertext]` with a fresh random IV per encryption.
 - **Auto-lock** on idle (0–1440 min) and on system sleep — *master-password mode only*
@@ -419,7 +419,7 @@ ternix/
 │                                #   agentSignal (bell / OSC 9 / 777 / 99 parsing)
 │
 ├── resources/mobile/index.html  # The phone client — one self-contained page
-├── electron-builder.json        # AppImage + deb (Linux), NSIS + portable (Windows)
+├── electron-builder.json        # AppImage + deb (Linux), NSIS + portable (Windows), dmg + zip (macOS)
 └── electron.vite.config.ts
 ```
 
@@ -438,12 +438,31 @@ ternix/
 
 ## 🚀 Installation
 
+Every build is on the [Releases](https://github.com/PraneethReddy-github/ternix/releases) page:
+
+| System | x64 (Intel / AMD) | ARM64 |
+|---|---|---|
+| **Windows** | `Ternix-Setup-<version>.exe` or `Ternix.<version>.exe` (portable) | `Ternix-Setup-<version>-arm64.exe` or `Ternix-<version>-arm64.exe` (portable) |
+| **Linux** | `ternix_<version>_amd64.deb` or `Ternix-<version>.AppImage` | `ternix_<version>_arm64.deb` or `Ternix-<version>-arm64.AppImage` |
+| **macOS** | `Ternix-<version>-mac-x64.dmg` (Intel Macs) | `Ternix-<version>-mac-arm64.dmg` (M1 and later) |
+
 ### Windows
-Download the `.exe` installer or the portable build from [Releases](https://github.com/PraneethReddy-github/ternix/releases).
+Run the installer, or start the portable `.exe` directly. Take the ARM64 build for Snapdragon laptops and other Windows on ARM machines, and the x64 build for everything else.
+
+### macOS
+Requires macOS 11 or later. Open the `.dmg` and drag Ternix into Applications.
+
+Ternix is not signed with an Apple Developer certificate, so macOS blocks the first launch. Try to open it once, then go to **System Settings → Privacy & Security** and click **Open Anyway**. If macOS says the app is damaged, clear the download flag instead:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/Ternix.app
+```
+
+For the same reason, **updates do not install themselves on macOS**: Ternix tells you about a new version and opens its download page. After an update, macOS may ask again for access to the Ternix key in your Keychain; choose **Always Allow**.
+
+`Cmd` works in place of `Ctrl` in the shortcuts above. RDP sessions open in **Windows App** from the Mac App Store.
 
 ### Linux
-Download the `.AppImage` or `.deb` from [Releases](https://github.com/PraneethReddy-github/ternix/releases).
-
 Linux builds require glibc 2.35 or later. Install the downloaded package with `sudo apt install ./filename.deb`, using its actual filename, to let APT resolve system libraries.
 
 For **embedded RDP**, install or configure `guacd` separately. Ternix can use a native RDP client when the gateway is unavailable.
@@ -458,6 +477,7 @@ For **embedded RDP**, install or configure `guacd` separately. Ternix can use a 
 - Native modules compile via node-gyp, so you need a toolchain:
   - **Linux:** `libsecret-1-dev` (keytar), `libudev-dev` (serialport); `rpm` and `libarchive-tools` to package
   - **Windows:** Python with `setuptools` (the distutils shim node-gyp needs on Python 3.12+)
+  - **macOS:** Xcode Command Line Tools (`xcode-select --install`), and `setuptools` as on Windows
 
 ### Install & run
 
@@ -481,6 +501,7 @@ npm run rebuild
 ```bash
 npm run build:linux   # AppImage + .deb   → dist-electron/linux
 npm run build:win     # NSIS + portable   → dist-electron/win
+npm run build:mac     # dmg + zip         → dist-electron/mac
 ```
 
 ---
@@ -542,6 +563,7 @@ Everything above is encrypted with one 256-bit **vault key**. There are two mode
 | Platform | Backing store |
 |---|---|
 | Windows | Credential Manager |
+| macOS | Keychain |
 | Linux | Secret Service (libsecret / GNOME Keyring / KWallet) |
 
 Ternix writes the key, then **reads it back and compares** before trusting the store. On every launch the key is read from the keychain — it is not kept on disk.
@@ -592,12 +614,12 @@ Documented so you don't discover them the hard way:
 - **Agent forwarding** only takes effect when the session's auth type is *agent*.
 - Session, group, and tab **accent colours** exist in the data model but no UI sets them yet.
 - Accepting a **changed host key** does not overwrite the stored pin, so you'll be asked again next connect.
-- **Embedded RDP is Linux only**; Windows always uses `mstsc`.
+- **Embedded RDP is Linux only**; Windows uses `mstsc` and macOS uses Windows App.
 - `~/.ssh` scanning **skips passphrase-protected keys** (they can't be fingerprinted without the passphrase).
 - **A phone pairs per address, not per device.** Browser storage is scoped to the origin, so a phone linked over Wi-Fi is not linked over the tunnel, and each pairing adds its own entry to the device list.
 - **Cloudflare quick tunnels get a new URL every start**, which by the point above means re-pairing each time — and re-pairing needs you in front of the desktop to scan. Start the tunnel before you leave, or use a named tunnel (not yet supported in-app).
 - **Phone access can't answer connection prompts.** Sessions needing a password, an SSH key, or host-key confirmation must be opened once on the desktop first.
-- **macOS is not supported yet** (coming soon). Nothing is built or released for it today.
+- **macOS builds are not signed or notarized by Apple**, so the first launch needs a manual approval and updates are downloaded by hand.
 
 ---
 

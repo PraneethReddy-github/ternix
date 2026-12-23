@@ -62,16 +62,24 @@ async function loadRelease() {
     // Categorise assets
     const find = (patterns) => assets.find(a => patterns.some(p => a.name.match(p)));
 
-    const setup    = find([/Setup.*\.exe$/i, /Ternix\.Setup.*exe$/i]);
+    const setup    = find([/Setup-[\d.]+\.exe$/i]);
     const portable = find([/^Ternix-[\d.]+\.exe$/i, /^Ternix\.[\d.]+\.exe$/i]);
-    const appimage = find([/\.AppImage$/i]);
-    const deb      = find([/\.deb$/i]);
+    const setupArm    = find([/Setup-[\d.]+-arm64\.exe$/i]);
+    const portableArm = find([/^Ternix-[\d.]+-arm64\.exe$/i]);
+    const appimage    = find([/^Ternix-[\d.]+\.AppImage$/i]);
+    const appimageArm = find([/-arm64\.AppImage$/i]);
+    const deb         = find([/_amd64\.deb$/i]);
+    const debArm      = find([/_arm64\.deb$/i]);
+    const macArm      = find([/-mac-arm64\.dmg$/i]);
+    const macIntel    = find([/-mac-x64\.dmg$/i]);
 
     // Windows
     const winEl = document.getElementById('windows-options');
     let win = '';
     if (setup)    win += makeDownloadItem('Windows · x64', 'Installer (.exe)', `${formatSize(setup.size)} · NSIS`, setup.browser_download_url);
     if (portable) win += makeDownloadItem('Windows · x64', 'Portable (.exe)', `${formatSize(portable.size)} · no install`, portable.browser_download_url);
+    if (setupArm)    win += makeDownloadItem('Windows · ARM64', 'Installer (.exe)', `${formatSize(setupArm.size)} · NSIS`, setupArm.browser_download_url);
+    if (portableArm) win += makeDownloadItem('Windows · ARM64', 'Portable (.exe)', `${formatSize(portableArm.size)} · no install`, portableArm.browser_download_url);
     winEl.innerHTML = win || '<p class="dl-hint">No Windows files in this release.</p>';
 
     // Linux
@@ -79,7 +87,15 @@ async function loadRelease() {
     let lin = '';
     if (deb)      lin += makeDownloadItem('Linux · x64', '.deb package', `${formatSize(deb.size)} · Debian, Ubuntu`, deb.browser_download_url);
     if (appimage) lin += makeDownloadItem('Linux · x64', 'AppImage', `${formatSize(appimage.size)} · any distro`, appimage.browser_download_url);
+    if (debArm)      lin += makeDownloadItem('Linux · ARM64', '.deb package', `${formatSize(debArm.size)} · Debian, Ubuntu`, debArm.browser_download_url);
+    if (appimageArm) lin += makeDownloadItem('Linux · ARM64', 'AppImage', `${formatSize(appimageArm.size)} · any distro`, appimageArm.browser_download_url);
     linuxEl.innerHTML = lin || '<p class="dl-hint">No Linux files in this release.</p>';
+
+    // macOS
+    let mac = '';
+    if (macArm)   mac += makeDownloadItem('macOS · ARM64', 'Apple Silicon', `${formatSize(macArm.size)} · .dmg`, macArm.browser_download_url);
+    if (macIntel) mac += makeDownloadItem('macOS · x64', 'Intel Mac', `${formatSize(macIntel.size)} · .dmg`, macIntel.browser_download_url);
+    document.getElementById('macos-options').innerHTML = mac || '<p class="dl-hint">No macOS files in this release.</p>';
 
     document.getElementById('loading-state').hidden = true;
     document.getElementById('download-grid').hidden = false;
@@ -95,16 +111,17 @@ async function loadRelease() {
 /* ==========================================================
    HERO DOWNLOAD LABEL
    ========================================================== */
-// Only Linux and Windows builds exist; anyone else gets the plain label.
+// Phones and unknown systems get the plain label.
 const ua = navigator.userAgent;
 const visitorOS = /Windows/i.test(ua) ? 'windows'
+  : /Macintosh/i.test(ua) ? 'macos'
   : (/Linux|X11/i.test(ua) && !/Android/i.test(ua)) ? 'linux' : null;
 if (visitorOS) {
   document.getElementById('hero-download-label').textContent =
-    visitorOS === 'windows' ? 'Download for Windows' : 'Download for Linux';
+    `Download for ${{ windows: 'Windows', macos: 'macOS', linux: 'Linux' }[visitorOS]}`;
   const card = document.getElementById(`card-${visitorOS}`);
   card.classList.add('is-yours');
-  if (visitorOS === 'windows') card.parentNode.prepend(card);
+  card.parentNode.prepend(card);
 }
 
 /* ==========================================================
