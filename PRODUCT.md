@@ -19,7 +19,7 @@ One window for every server you touch: the session toolbox of MobaXterm/Termius 
 Used daily at a desk, often on a second monitor, next to an editor and a browser, sometimes for hours. Sessions are added by hand or imported (OpenSSH config, PuTTY, MobaXterm, Termius, CSV). Downloads come from GitHub Releases (AppImage, deb, NSIS installer, portable exe, dmg, zip).
 
 ## Capabilities and Constraints
-Shipped in 1.4.2 (only these may be advertised):
+Shipped in 1.5.0 (only these may be advertised):
 - Protocols: SSH, SFTP, RDP, VNC, Telnet, serial.
 - Tabs with up to 6 panes, broadcast typing, command palette, rebindable shortcuts, collapsible sidebar, detachable tabs.
 - Auto-reconnect that keeps scrollback.
