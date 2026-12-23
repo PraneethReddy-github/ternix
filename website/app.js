@@ -64,8 +64,7 @@ async function loadRelease() {
 
     const setup    = find([/Setup-[\d.]+\.exe$/i]);
     const portable = find([/^Ternix-[\d.]+\.exe$/i, /^Ternix\.[\d.]+\.exe$/i]);
-    const setupArm    = find([/Setup-[\d.]+-arm64\.exe$/i]);
-    const portableArm = find([/^Ternix-[\d.]+-arm64\.exe$/i]);
+    const winArm      = find([/-windows-arm64\.zip$/i]);
     const appimage    = find([/^Ternix-[\d.]+\.AppImage$/i]);
     const appimageArm = find([/-arm64\.AppImage$/i]);
     const deb         = find([/_amd64\.deb$/i]);
@@ -78,8 +77,7 @@ async function loadRelease() {
     let win = '';
     if (setup)    win += makeDownloadItem('Windows · x64', 'Installer (.exe)', `${formatSize(setup.size)} · NSIS`, setup.browser_download_url);
     if (portable) win += makeDownloadItem('Windows · x64', 'Portable (.exe)', `${formatSize(portable.size)} · no install`, portable.browser_download_url);
-    if (setupArm)    win += makeDownloadItem('Windows · ARM64', 'Installer (.exe)', `${formatSize(setupArm.size)} · NSIS`, setupArm.browser_download_url);
-    if (portableArm) win += makeDownloadItem('Windows · ARM64', 'Portable (.exe)', `${formatSize(portableArm.size)} · no install`, portableArm.browser_download_url);
+    if (winArm)   win += makeDownloadItem('Windows · ARM64', 'Portable (.zip)', `${formatSize(winArm.size)} · no install`, winArm.browser_download_url);
     winEl.innerHTML = win || '<p class="dl-hint">No Windows files in this release.</p>';
 
     // Linux

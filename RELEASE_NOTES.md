@@ -6,7 +6,7 @@ see in Settings → Updates as "What's new". Short bullets only — this comment
 **🍎 Ternix for macOS, and ARM64 builds**
 
 - **Ternix now runs on macOS 11 or later**, with separate builds for Apple Silicon and Intel Macs. The app is not signed by Apple, so approve the first launch in System Settings → Privacy & Security. Updates open the download page instead of installing themselves.
-- **ARM64 builds for Windows and Linux**, for Snapdragon laptops, Raspberry Pi and other ARM machines.
+- **ARM64 builds for Windows and Linux**, for Snapdragon laptops, Raspberry Pi and other ARM machines. The Windows one is a `.zip`: extract it and run `Ternix.exe`.
 
 **🤖 Coding agents in Ternix**
 

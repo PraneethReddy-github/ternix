@@ -13,6 +13,9 @@ import { settingsRepo } from '../db/repo'
 
 const nodeRequire = createRequire(import.meta.url)
 
+// Windows ARM64 ships as a .zip: NSIS installers crash at random under its x86 emulation.
+const isWindowsZip = process.platform === 'win32' && process.arch === 'arm64'
+
 // Auto-clear the clipboard N seconds after a copy (security.clearClipboard).
 // Only clears if the clipboard still holds what we wrote, so we never clobber
 // something the user copied elsewhere in the meantime.
@@ -104,6 +107,8 @@ export function registerSystemHandlers(): void {
         const { autoUpdater: updater, DebUpdater } = nodeRequire('electron-updater') as typeof import('electron-updater')
         debInstaller = updater instanceof DebUpdater
         updater.autoDownload = false
+        // electron-builder writes the update config only into installable Windows builds.
+        if (isWindowsZip) updater.setFeedURL({ provider: 'github', owner: 'PraneethReddy-github', repo: 'ternix' })
         if (process.platform === 'linux') updater.autoInstallOnAppQuit = false
         updater.on('update-available', info => {
           offered = info
@@ -211,7 +216,7 @@ export function registerSystemHandlers(): void {
     if (!up) return
     if (installing) throw new Error('An update is already installing.')
     // macOS only installs updates signed with an Apple certificate, which Ternix does not have.
-    if (process.platform === 'darwin') {
+    if (process.platform === 'darwin' || isWindowsZip) {
       if (!offered) throw new Error('Check for updates first.')
       await shell.openExternal(`https://github.com/PraneethReddy-github/ternix/releases/tag/v${offered.version}`)
       Bus.emit('updates:status', { event: 'available', info: offered })

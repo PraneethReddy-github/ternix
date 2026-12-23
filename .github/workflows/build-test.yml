@@ -76,13 +76,13 @@ jobs:
         run: npm run build:win -- --x64 --publish never
 
       - name: Build (Windows ARM64)
-        # The x64 file names carry no architecture, so name these apart.
+        # A .zip, because NSIS installers and portable builds are x86 programs whose System.dll
+        # crashes on about 1 in 10 first launches under Windows ARM emulation (NSIS 3.04 and 3.13).
         if: matrix.os == 'windows' && matrix.arch == 'arm64'
         run: |
           npx electron-vite build
-          npx electron-builder --win --arm64 --publish never -c.directories.output=dist-electron/win \
-            '-c.nsis.artifactName=${productName}-Setup-${version}-arm64.${ext}' \
-            '-c.portable.artifactName=${productName}-${version}-arm64.${ext}'
+          npx electron-builder --win zip --arm64 --publish never -c.directories.output=dist-electron/win \
+            '-c.win.artifactName=${productName}-${version}-windows-arm64.${ext}'
 
       - name: Build (Linux)
         if: matrix.os == 'linux'
@@ -138,13 +138,20 @@ jobs:
         with:
           name: ternix-windows-arm64
           path: artifacts
-      - name: Install and smoke-test
+      - name: Unpack and smoke-test
         shell: pwsh
         run: |
-          $setup = (Get-ChildItem artifacts -Recurse -Filter 'Ternix-Setup-*-arm64.exe').FullName
-          Start-Process $setup -ArgumentList '/S', '/D=C:\TernixSmoke' -Wait
+          Expand-Archive (Get-ChildItem artifacts -Recurse -Filter 'Ternix-*-windows-arm64.zip').FullName C:\TernixSmoke
           $env:ELECTRON_RUN_AS_NODE = '1'
           $env:SMOKE_RESULT = "$env:RUNNER_TEMP\smoke-result.txt"
           $app = Start-Process C:\TernixSmoke\Ternix.exe -ArgumentList 'scripts/smoke-native.cjs' -NoNewWindow -PassThru
           if (-not $app.WaitForExit(60000)) { $app.Kill(); throw 'Smoke test timed out' }
           if ((Get-Content $env:SMOKE_RESULT) -ne 'TERNIX_SMOKE_OK') { throw 'Smoke test failed' }
+          Remove-Item Env:ELECTRON_RUN_AS_NODE
+          $app = Start-Process C:\TernixSmoke\Ternix.exe -ArgumentList "--user-data-dir=$env:RUNNER_TEMP\profile", '--remote-debugging-port=9333' -PassThru
+          foreach ($i in 1..30) {
+            Start-Sleep 1
+            try { $pages = Invoke-RestMethod http://127.0.0.1:9333/json/list } catch { continue }
+            if ($pages.title -contains 'Ternix') { 'Ternix opened a window'; $app.Kill(); exit 0 }
+          }
+          throw 'Ternix did not open a window'

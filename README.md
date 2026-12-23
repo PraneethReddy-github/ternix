@@ -47,7 +47,7 @@ Status tracking works for agents in local panes. On SSH hosts, Ternix still flag
 
 Everything is stored **locally** in a SQLite database. Credentials are encrypted at rest with AES-256-GCM. There is no account and no cloud sync.
 
-**Download:** grab the latest build from [GitHub Releases](https://github.com/PraneethReddy-github/ternix/releases) — Linux (AppImage/deb), Windows (installer/portable) and macOS (dmg/zip), each for x64 and ARM64. See [Installation](#-installation) for which file to pick.
+**Download:** grab the latest build from [GitHub Releases](https://github.com/PraneethReddy-github/ternix/releases) — Linux (AppImage/deb), Windows (installer/portable, zip on ARM64) and macOS (dmg/zip), each for x64 and ARM64. See [Installation](#-installation) for which file to pick.
 
 ---
 
@@ -442,12 +442,14 @@ Every build is on the [Releases](https://github.com/PraneethReddy-github/ternix/
 
 | System | x64 (Intel / AMD) | ARM64 |
 |---|---|---|
-| **Windows** | `Ternix-Setup-<version>.exe` or `Ternix.<version>.exe` (portable) | `Ternix-Setup-<version>-arm64.exe` or `Ternix-<version>-arm64.exe` (portable) |
+| **Windows** | `Ternix-Setup-<version>.exe` or `Ternix.<version>.exe` (portable) | `Ternix-<version>-windows-arm64.zip` (no installer) |
 | **Linux** | `ternix_<version>_amd64.deb` or `Ternix-<version>.AppImage` | `ternix_<version>_arm64.deb` or `Ternix-<version>-arm64.AppImage` |
 | **macOS** | `Ternix-<version>-mac-x64.dmg` (Intel Macs) | `Ternix-<version>-mac-arm64.dmg` (M1 and later) |
 
 ### Windows
-Run the installer, or start the portable `.exe` directly. Take the ARM64 build for Snapdragon laptops and other Windows on ARM machines, and the x64 build for everything else.
+Run the installer, or start the portable `.exe` directly.
+
+For Snapdragon laptops and other Windows on ARM machines, take the ARM64 `.zip`: extract it to a folder of your choice and run `Ternix.exe`. It has no installer, so updates open the download page instead of installing themselves.
 
 ### macOS
 Requires macOS 11 or later. Open the `.dmg` and drag Ternix into Applications.

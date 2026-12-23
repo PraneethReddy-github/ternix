@@ -30,7 +30,7 @@ Shipped in 1.5.0 (only these may be advertised):
 - Phone access, end-to-end encrypted, mirror or open sessions from a phone.
 - Import/export, folders and tags, 12 themes.
 - Coding agents: Claude Code and Codex with live status (Ready, Idle, Working, Needs you, Finished, Turn failed, Agent unavailable), Ctrl+Shift+J to jump to the next waiting agent, gather up to 6 agents in one tab. Status for local panes only; SSH hosts get bell/OSC notifications. Typed `claude`/`codex` detection works on Linux and macOS.
-- Platforms: Linux, Windows and macOS (11+), each for x64 and ARM64. macOS builds are not signed by Apple and do not update themselves.
+- Platforms: Linux, Windows and macOS (11+), each for x64 and ARM64. Windows ARM64 is a zip without an installer. macOS builds are not signed by Apple; they and Windows ARM64 do not update themselves.
 
 ## Brand Commitments
 Name "Ternix". Copy voice is dry and witty: developer humour, short, concrete, never hype. Everything visual (logo treatment, colours, fonts) may be replaced (confirmed 2026-12-09).

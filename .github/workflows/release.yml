@@ -99,14 +99,11 @@ jobs:
           path: artifacts
 
       - name: Collect release assets
-        # Windows and macOS builds of both architectures write the same update file name. List
-        # both in one file, x64 first: the updater picks the file named after its architecture,
-        # else the first one.
+        # Both macOS builds write the same update file name, so list both architectures in one file.
         run: |
           cd artifacts
-          yq -i '.files += load("ternix-windows-arm64/latest.yml").files' ternix-windows-x64/latest.yml
           yq -i '.files += load("ternix-macos-arm64/latest-mac.yml").files' ternix-macos-x64/latest-mac.yml
-          rm ternix-windows-arm64/latest.yml ternix-macos-arm64/latest-mac.yml
+          rm ternix-macos-arm64/latest-mac.yml
           mkdir ../release-assets
           mv -n */* ../release-assets/
 
