@@ -93,6 +93,7 @@ export function registerSystemHandlers(): void {
   let debInstaller = false
   let downloadedDeb: { file: string; version: string } | null = null
   let installing = false
+  let offered: import('electron-updater').UpdateInfo | null = null
   const reportInstallError = (error: unknown) => {
     installing = false
     Bus.emit('updates:status', { event: 'install-error', info: { message: error instanceof Error ? error.message : String(error) } })
@@ -104,7 +105,10 @@ export function registerSystemHandlers(): void {
         debInstaller = updater instanceof DebUpdater
         updater.autoDownload = false
         if (process.platform === 'linux') updater.autoInstallOnAppQuit = false
-        updater.on('update-available', info => Bus.emit('updates:status', { event: 'available', info }))
+        updater.on('update-available', info => {
+          offered = info
+          Bus.emit('updates:status', { event: 'available', info })
+        })
         updater.on('update-not-available', () => Bus.emit('updates:status', { event: 'none' }))
         updater.on('error', err => {
           if (installing) reportInstallError(err)
@@ -206,6 +210,13 @@ export function registerSystemHandlers(): void {
     const up = getUpdater()
     if (!up) return
     if (installing) throw new Error('An update is already installing.')
+    // macOS only installs updates signed with an Apple certificate, which Ternix does not have.
+    if (process.platform === 'darwin') {
+      if (!offered) throw new Error('Check for updates first.')
+      await shell.openExternal(`https://github.com/PraneethReddy-github/ternix/releases/tag/v${offered.version}`)
+      Bus.emit('updates:status', { event: 'available', info: offered })
+      return
+    }
     downloadedDeb = null
     applyChannel(up)
     await up.downloadUpdate()

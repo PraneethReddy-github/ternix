@@ -1,5 +1,7 @@
 name: Build Test
 
+# Builds and smoke-tests every platform. release.yml calls this too, so a manual test build
+# is made exactly like a release build.
 on:
   workflow_dispatch:
     inputs:
@@ -7,75 +9,118 @@ on:
         description: 'Reason for this test build (optional)'
         required: false
         default: 'manual test'
+  workflow_call:
 
+# Build jobs run dependency install scripts and must not hold a write token.
 permissions:
   contents: read
 
 jobs:
-  build-windows:
-    name: Build · Windows
-    runs-on: windows-2022
+  build:
+    name: Build · ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # Each architecture builds on its own hardware, so native modules compile and run there.
+        include:
+          - { name: Windows x64, os: windows, arch: x64, runner: windows-2022 }
+          - { name: Windows ARM64, os: windows, arch: arm64, runner: windows-11-arm }
+          # Native modules link against the build host's glibc. Keep Linux on the supported baseline.
+          - { name: Linux x64, os: linux, arch: x64, runner: ubuntu-22.04 }
+          - { name: Linux ARM64, os: linux, arch: arm64, runner: ubuntu-22.04-arm }
+          - { name: macOS Apple Silicon, os: macos, arch: arm64, runner: macos-15 }
+          - { name: macOS Intel, os: macos, arch: x64, runner: macos-15-intel }
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
-          cache: 'npm'
-      - run: pip install setuptools
+
+      # Python 3.12+ removed distutils, which node-gyp still imports; setuptools brings it back.
+      - name: Install setuptools for node-gyp (Windows)
+        if: matrix.os == 'windows'
+        run: python -m pip install setuptools
+
+      - name: Install setuptools for node-gyp (macOS)
+        if: matrix.os == 'macos'
+        run: python3 -m pip install --break-system-packages setuptools
+
+      - name: Install system dependencies (Linux)
+        # libsecret-1-dev → keytar, libudev-dev → serialport, rpm + libarchive-tools → packaging
+        if: matrix.os == 'linux'
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y libsecret-1-dev libudev-dev rpm libarchive-tools xvfb xauth xdotool
+
+      - name: Install fpm (Linux ARM64)
+        # electron-builder downloads an x86 fpm for .deb files; use a system one instead.
+        if: matrix.os == 'linux' && matrix.arch == 'arm64'
+        run: |
+          sudo apt-get install -y ruby
+          sudo gem install fpm --no-document
+          echo USE_SYSTEM_FPM=true >> "$GITHUB_ENV"
+
+      # postinstall rebuilds the native modules for Electron.
       - run: npm ci
-      - name: Build Windows
-        run: npm run build:win -- --publish never
+
+      - name: Build (Windows x64)
+        if: matrix.os == 'windows' && matrix.arch == 'x64'
+        run: npm run build:win -- --x64 --publish never
+
+      - name: Build (Windows ARM64)
+        # The x64 file names carry no architecture, so name these apart.
+        if: matrix.os == 'windows' && matrix.arch == 'arm64'
+        run: |
+          npx electron-vite build
+          npx electron-builder --win --arm64 --publish never -c.directories.output=dist-electron/win \
+            '-c.nsis.artifactName=${productName}-Setup-${version}-arm64.${ext}' \
+            '-c.portable.artifactName=${productName}-${version}-arm64.${ext}'
+
+      - name: Build (Linux)
+        if: matrix.os == 'linux'
+        run: npm run build:linux -- --${{ matrix.arch }} --publish never
+
+      - name: Build (macOS)
+        if: matrix.os == 'macos'
+        run: npm run build:mac -- --${{ matrix.arch }} --publish never
+
       - name: Smoke-test Windows build
-        shell: bash
+        if: matrix.os == 'windows'
         env:
           ELECTRON_RUN_AS_NODE: '1'
         run: |
           export SMOKE_RESULT="$RUNNER_TEMP/smoke-result.txt"
-          timeout 60s dist-electron/win/win-unpacked/Ternix.exe scripts/smoke-native.cjs
+          timeout 60s dist-electron/win/win-*unpacked/Ternix.exe scripts/smoke-native.cjs
           grep -q TERNIX_SMOKE_OK "$SMOKE_RESULT"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: test-windows
-          path: dist-electron/win/*.exe
-          retention-days: 7
-          if-no-files-found: error
 
-  build-linux:
-    name: Build · Linux
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: 22
-          cache: 'npm'
-      - run: sudo apt-get update -y && sudo apt-get install -y libsecret-1-dev libudev-dev rpm libarchive-tools xvfb xauth xdotool
-      - run: npm ci
-      - name: Build Linux
-        run: npm run build:linux -- --publish never
       - name: Smoke-test Linux packages
+        if: matrix.os == 'linux'
         run: |
           sudo apt-get install -y "$PWD"/dist-electron/linux/*.deb
           xvfb-run -a bash scripts/smoke-linux.sh /opt/Ternix/ternix
           xvfb-run -a bash scripts/smoke-linux.sh dist-electron/linux/*.AppImage
+
+      - name: Smoke-test macOS build
+        if: matrix.os == 'macos'
+        run: |
+          npx tsx electron/services/shellIntegration.check.ts
+          bash scripts/smoke-mac.sh dist-electron/mac/mac*/Ternix.app
+
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: test-linux
+          name: ternix-${{ matrix.os }}-${{ matrix.arch }}
           path: |
-            dist-electron/linux/*.AppImage
-            dist-electron/linux/*.deb
+            dist-electron/*/*.exe
+            dist-electron/*/*.AppImage
+            dist-electron/*/*.deb
+            dist-electron/*/*.dmg
+            dist-electron/*/*.zip
+            dist-electron/*/latest*.yml
           retention-days: 7
           if-no-files-found: error
-
-  summary:
-    name: Build Summary
-    needs: [build-windows, build-linux]
-    runs-on: ubuntu-latest
-    steps:
-      - run: |
-          echo "✅ Test builds complete!"
-          echo "👉 Download from: Actions → this run → Artifacts"
-          echo "   test-windows → .exe installer"
-          echo "   test-linux   → .AppImage / .deb"
-          echo ""
-          echo "👉 To release: bump package.json, git tag v<ver> && git push origin v<ver>, then publish the draft release"

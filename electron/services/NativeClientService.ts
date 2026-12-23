@@ -1,7 +1,8 @@
-import { spawn } from 'node:child_process'
+import { execFile, spawn } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
+import { promisify } from 'node:util'
 import { shell } from 'electron'
 import type { Session } from '@shared/index'
 
@@ -86,7 +87,7 @@ class NativeClientServiceImpl {
     }
 
     if (process.platform === 'darwin') {
-      // Microsoft Remote Desktop registers the rdp:// scheme; fall back to a .rdp file.
+      // Windows App (formerly Microsoft Remote Desktop) opens .rdp files.
       const rdpFile = join(tmpdir(), `ternix-${Date.now()}.rdp`)
       const lines = [
         `full address:s:${host}:${port}`,
@@ -95,10 +96,12 @@ class NativeClientServiceImpl {
         `desktopheight:i:${height}`
       ]
       writeFileSync(rdpFile, lines.join('\n'), 'utf8')
-      return trySpawn([
-        { cmd: 'open', args: ['-a', 'Microsoft Remote Desktop', rdpFile] },
-        { cmd: 'open', args: [rdpFile] }
-      ])
+      try {
+        await promisify(execFile)('open', [rdpFile])
+      } catch {
+        throw new Error('No app opens RDP files. Install Windows App from the Mac App Store, then try again.')
+      }
+      return 'the RDP app'
     }
 
     // Linux: FreeRDP. Password on the command line is visible to local `ps`, which

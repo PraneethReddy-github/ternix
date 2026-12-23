@@ -22,7 +22,8 @@ function defaultShell(): { shell: string; args: string[] } {
   if (process.platform === 'win32') {
     return { shell: process.env.COMSPEC || 'powershell.exe', args: [] }
   }
-  return { shell: process.env.SHELL || '/bin/bash', args: [] }
+  // Finder starts apps with a bare PATH; a login shell adds what .zprofile sets up (Homebrew).
+  return { shell: process.env.SHELL || '/bin/bash', args: process.platform === 'darwin' ? ['-l'] : [] }
 }
 
 /** Spawns and manages local pseudo-terminals via node-pty. */
@@ -37,7 +38,8 @@ class PtyServiceImpl {
       cols: Math.max(cols, 1),
       rows: Math.max(rows, 1),
       cwd: opts.cwd || os.homedir(),
-      env: { ...process.env, ...opts.env, TERM: 'xterm-256color' } as Record<string, string>
+      // Finder also leaves out LANG, and shells then mangle non-ASCII text.
+      env: { ...(process.platform === 'darwin' && { LANG: 'en_US.UTF-8' }), ...process.env, ...opts.env, TERM: 'xterm-256color' } as Record<string, string>
     })
 
     proc.onData((data) => ConnectionManager.pushData(tabId, data))

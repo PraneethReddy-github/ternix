@@ -1,6 +1,5 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
-import { app } from 'electron'
 
 /**
  * `claude` and `codex` typed in a Ternix shell: run the real command (Claude with Ternix's
@@ -28,8 +27,18 @@ function codex {
 
 // --rcfile replaces both of bash's interactive startup files, so load them first.
 const BASH_RC = `# Ternix shell integration for bash: your usual startup files, then the agent helpers.
-[ -r /etc/bash.bashrc ] && . /etc/bash.bashrc
-[ -r ~/.bashrc ] && . ~/.bashrc
+case $OSTYPE in
+  darwin*)
+    # Terminals on macOS open login shells.
+    [ -r /etc/profile ] && . /etc/profile
+    if [ -r ~/.bash_profile ]; then . ~/.bash_profile
+    elif [ -r ~/.bash_login ]; then . ~/.bash_login
+    elif [ -r ~/.profile ]; then . ~/.profile
+    fi ;;
+  *)
+    [ -r /etc/bash.bashrc ] && . /etc/bash.bashrc
+    [ -r ~/.bashrc ] && . ~/.bashrc ;;
+esac
 . "${'${BASH_SOURCE%/*}'}/agents.sh"
 `
 
@@ -42,8 +51,16 @@ ZDOTDIR=\${TERNIX_USER_ZDOTDIR:-$HOME}
 TERNIX_USER_ZDOTDIR=$ZDOTDIR
 ZDOTDIR=$__ternix_zdotdir
 `
+// Read by login shells only, between .zshenv and .zshrc.
+const ZPROFILE = `ZDOTDIR=$TERNIX_USER_ZDOTDIR
+[ -r "$ZDOTDIR/.zprofile" ] && . "$ZDOTDIR/.zprofile"
+TERNIX_USER_ZDOTDIR=$ZDOTDIR
+ZDOTDIR=$__ternix_zdotdir
+`
 const ZSHRC = `ZDOTDIR=$TERNIX_USER_ZDOTDIR
 unset TERNIX_USER_ZDOTDIR
+# macOS's /etc/zshrc has already put the history file in Ternix's folder.
+[ "$HISTFILE" = "$__ternix_zdotdir/.zsh_history" ] && HISTFILE=$ZDOTDIR/.zsh_history
 [ -r "$ZDOTDIR/.zshrc" ] && . "$ZDOTDIR/.zshrc"
 . "$__ternix_zdotdir/../agents.sh"
 unset __ternix_zdotdir
@@ -51,14 +68,15 @@ unset __ternix_zdotdir
 
 let dir: string | undefined
 
-function files(): string {
+function files(userData: string): string {
   if (dir) return dir
-  const root = join(app.getPath('userData'), 'shell-integration')
+  const root = join(userData, 'shell-integration')
   mkdirSync(join(root, 'zsh'), { recursive: true })
   // Rewritten on every launch so an update replaces the previous version's helpers.
   writeFileSync(join(root, 'agents.sh'), AGENTS_SH)
   writeFileSync(join(root, 'ternix.bash'), BASH_RC)
   writeFileSync(join(root, 'zsh', '.zshenv'), ZSHENV)
+  writeFileSync(join(root, 'zsh', '.zprofile'), ZPROFILE)
   writeFileSync(join(root, 'zsh', '.zshrc'), ZSHRC)
   dir = root
   return root
@@ -68,15 +86,15 @@ function files(): string {
  * Arguments and environment that load the agent helpers into a local shell, or null for
  * shells it does not support (Windows, fish, sh) and shells started with custom arguments.
  */
-export function shellIntegration(shell: string, args: string[] | undefined): { args: string[]; env: Record<string, string> } | null {
+export function shellIntegration(shell: string, args: string[] | undefined, userData: string): { args: string[]; env: Record<string, string> } | null {
   if (process.platform === 'win32' || args?.length) return null
   const name = basename(shell)
   try {
-    if (name === 'bash') return { args: ['--rcfile', join(files(), 'ternix.bash')], env: {} }
+    if (name === 'bash') return { args: ['--rcfile', join(files(userData), 'ternix.bash')], env: {} }
     if (name === 'zsh') {
-      const env: Record<string, string> = { ZDOTDIR: join(files(), 'zsh') }
+      const env: Record<string, string> = { ZDOTDIR: join(files(userData), 'zsh') }
       if (process.env.ZDOTDIR) env.TERNIX_USER_ZDOTDIR = process.env.ZDOTDIR
-      return { args: [], env }
+      return { args: process.platform === 'darwin' ? ['-l'] : [], env }
     }
   } catch {
     /* unwritable profile folder: start the shell as before */

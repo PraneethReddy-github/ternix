@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { exec, execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { ConnectionManager } from '../services/ConnectionManager'
-import { kelvinTenthsToCelsius, cpuDeltaPercent } from './statsCalc'
+import { kelvinTenthsToCelsius, cpuDeltaPercent, parseMacDf, parseMacNetstat, parseVmStat } from './statsCalc'
 
 const execAsync = promisify(exec)
 const execFileAsync = promisify(execFile)
@@ -151,6 +151,8 @@ async function localDisk(): Promise<StatsDisk[]> {
         const used = total - avail
         return [{ path: d.DeviceID, used, total, percent: Math.round(used / total * 100) }]
       }).slice(0, 4)
+    } else if (process.platform === 'darwin') {
+      return parseMacDf(await sh('df -kP', 3000)).slice(0, 4)
     } else {
       const out = await sh('df -B1 --output=used,size,target 2>/dev/null || df -k', 3000)
       return out.split('\n').slice(1).filter(Boolean).flatMap((l) => {
@@ -193,16 +195,7 @@ async function localNet(): Promise<StatsNet[]> {
         txBytes: x.SentBytes ?? 0
       })).slice(0, 4)
     } else if (process.platform === 'darwin') {
-      const raw = await sh('netstat -ib', 3000)
-      const seen = new Set<string>()
-      return raw.split('\n').slice(1).flatMap((line) => {
-        const p = line.trim().split(/\s+/)
-        if (p.length < 10) return []
-        const iface = p[0].replace(/\d+$/, '')
-        if (iface === 'lo' || seen.has(iface)) return []
-        seen.add(iface)
-        return [{ iface, rxBytes: Number(p[6]) || 0, txBytes: Number(p[9]) || 0 }]
-      }).slice(0, 4)
+      return parseMacNetstat(await sh('netstat -ib', 3000)).slice(0, 4)
     }
   } catch { /* fall through */ }
   // Fallback: return interface names only (delta will be 0)
@@ -323,16 +316,18 @@ const topCached = cached(15_000, localTopProcess)
 async function getLocalStats(): Promise<RemoteStats> {
   // All child processes run concurrently and non-blockingly; the main process
   // stays responsive while they resolve.
-  const [cpu, disk, net, topProcess, temps] = await Promise.all([
+  const [cpu, disk, net, topProcess, temps, macUsedMem] = await Promise.all([
     cpuPercent(),
     diskCached(),
     localNet(),
     topCached(),
-    localTemps()
+    localTemps(),
+    // os.freemem() leaves out reclaimable cache on macOS, so memory would always look full.
+    process.platform === 'darwin' ? sh('vm_stat', 3000).then(parseVmStat) : null
   ])
   const totalMem = os.totalmem()
   const freeMem = os.freemem()
-  const usedMem = totalMem - freeMem
+  const usedMem = macUsedMem ?? totalMem - freeMem
   const loadAvg = os.loadavg() as [number, number, number]
 
   return {

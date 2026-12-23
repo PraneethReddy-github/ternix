@@ -1,6 +1,6 @@
-import { webContents } from 'electron'
+import { app, webContents } from 'electron'
 import { statSync } from 'node:fs'
-import { isAbsolute } from 'node:path'
+import { delimiter, dirname, isAbsolute } from 'node:path'
 import type { SpawnOptions, SpawnResult } from '@shared/index'
 import { ConnectionManager, type TerminalBackend } from './ConnectionManager'
 import { PtyService, type LocalShellOptions } from './PtyService'
@@ -62,7 +62,9 @@ export async function spawnTerminal(opts: SpawnOptions, owner: number | null): P
     try {
       // Inside the try: a missing agent must still release the hook lease.
       const { shell, args } = agentCommand(agentKind, [...(lease?.args ?? codexArgs), ...resume])
-      backend = PtyService.spawn(tabId, cols, rows, { shell, args, cwd: agentDirectory, agent: { name: agentName, getActivity: lease?.getActivity, close: lease?.close } })
+      // Finder's PATH lacks Homebrew and nvm; an npm-installed agent finds `node` next to itself.
+      const env = process.platform === 'darwin' ? { PATH: [dirname(shell), process.env.PATH].join(delimiter) } : undefined
+      backend = PtyService.spawn(tabId, cols, rows, { shell, args, env, cwd: agentDirectory, agent: { name: agentName, getActivity: lease?.getActivity, close: lease?.close } })
       ConnectionManager.register(tabId, backend, agentName, 'localhost', null, owner, opts)
       maybeAutoRecord(tabId, null, agentName, cols, rows)
       return { tabId, protocol: 'local', ok: true, agentActivity: lease?.getActivity() }
@@ -78,7 +80,7 @@ export async function spawnTerminal(opts: SpawnOptions, owner: number | null): P
   if (sessionId == null) {
     // bash and zsh get helpers that report `claude` / `codex` runs typed in the shell.
     const shell = opts.localShell?.shell || (process.platform === 'win32' ? '' : process.env.SHELL || '/bin/bash')
-    const integration = shell ? shellIntegration(shell, opts.localShell?.args) : null
+    const integration = shell ? shellIntegration(shell, opts.localShell?.args, app.getPath('userData')) : null
     let localShell: LocalShellOptions | undefined = opts.localShell
     let lease: ReturnType<typeof claudeHooks> | undefined
     if (integration) {

@@ -49,111 +49,27 @@ jobs:
         run: npm test
 
   # ─────────────────────────────────────────────
-  #  Build Windows (.exe installer + portable)
+  #  Build and smoke-test Windows, Linux and macOS, x64 and ARM64
   # ─────────────────────────────────────────────
-  build-windows:
-    name: Build · Windows
+  build:
+    name: Build
     needs: verify
-    # windows-2022 ships with VS Build Tools 2022 — same as local build environment.
-    runs-on: windows-2022
-    steps:
-      - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: 22
-
-      - name: Install setuptools for node-gyp
-        # Python 3.12+ removed distutils from stdlib. node-gyp (used to compile
-        # native modules like cpu-features/ssh2) still imports distutils.
-        # Installing setuptools provides the distutils compatibility shim —
-        # exactly the same as the local machine where setuptools is present.
-        run: pip install setuptools
-
-      - name: Install dependencies
-        # npm ci installs exactly the lockfile, then postinstall → "electron-builder install-app-deps"
-        # rebuilds native modules (node-pty, better-sqlite3, etc.) for Electron.
-        run: npm ci
-
-      - name: Build Windows
-        run: npm run build:win -- --publish never
-
-      - name: Smoke-test Windows build
-        shell: bash
-        env:
-          ELECTRON_RUN_AS_NODE: '1'
-        run: |
-          export SMOKE_RESULT="$RUNNER_TEMP/smoke-result.txt"
-          timeout 60s dist-electron/win/win-unpacked/Ternix.exe scripts/smoke-native.cjs
-          grep -q TERNIX_SMOKE_OK "$SMOKE_RESULT"
-
-      - name: Upload Windows artifacts
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: windows-artifacts
-          path: |
-            dist-electron/win/*.exe
-            dist-electron/win/latest.yml
-          retention-days: 1
-
-  # ─────────────────────────────────────────────
-  #  Build Linux (.AppImage + .deb)
-  # ─────────────────────────────────────────────
-  build-linux:
-    name: Build · Linux
-    needs: verify
-    # Native modules link against the build host's glibc. Keep this on the supported baseline.
-    runs-on: ubuntu-22.04
-    steps:
-      - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: 22
-
-      - name: Install system dependencies
-        # libsecret-1-dev  → required by keytar
-        # libudev-dev      → required by serialport
-        # rpm + libarchive-tools → allow building deb/AppImage
-        run: |
-          sudo apt-get update -y
-          sudo apt-get install -y libsecret-1-dev libudev-dev rpm libarchive-tools xvfb xauth xdotool
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build Linux
-        run: npm run build:linux -- --publish never
-
-      - name: Smoke-test Linux packages
-        run: |
-          sudo apt-get install -y "$PWD"/dist-electron/linux/*.deb
-          xvfb-run -a bash scripts/smoke-linux.sh /opt/Ternix/ternix
-          xvfb-run -a bash scripts/smoke-linux.sh dist-electron/linux/*.AppImage
-
-      - name: Upload Linux artifacts
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: linux-artifacts
-          path: |
-            dist-electron/linux/*.AppImage
-            dist-electron/linux/*.deb
-            dist-electron/linux/latest*.yml
-          retention-days: 1
+    uses: ./.github/workflows/build-test.yml
 
   test-linux-current:
-    name: Test · Linux (Ubuntu 24.04)
-    needs: build-linux
-    runs-on: ubuntu-24.04
+    name: Test · Linux ${{ matrix.arch }} (Ubuntu 24.04)
+    needs: build
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      matrix:
+        include:
+          - { arch: x64, runner: ubuntu-24.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          name: linux-artifacts
+          name: ternix-linux-${{ matrix.arch }}
           path: linux-artifacts
       - name: Smoke-test Linux packages
         run: |
@@ -168,7 +84,7 @@ jobs:
   # ─────────────────────────────────────────────
   release:
     name: Publish GitHub Release
-    needs: [build-windows, build-linux, test-linux-current]
+    needs: [build, test-linux-current]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -176,17 +92,23 @@ jobs:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - name: Download Windows artifacts
+      - name: Download artifacts
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          name: windows-artifacts
-          path: release-assets/
+          pattern: ternix-*
+          path: artifacts
 
-      - name: Download Linux artifacts
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: linux-artifacts
-          path: release-assets/
+      - name: Collect release assets
+        # Windows and macOS builds of both architectures write the same update file name. List
+        # both in one file, x64 first: the updater picks the file named after its architecture,
+        # else the first one.
+        run: |
+          cd artifacts
+          yq -i '.files += load("ternix-windows-arm64/latest.yml").files' ternix-windows-x64/latest.yml
+          yq -i '.files += load("ternix-macos-arm64/latest-mac.yml").files' ternix-macos-x64/latest-mac.yml
+          rm ternix-windows-arm64/latest.yml ternix-macos-arm64/latest-mac.yml
+          mkdir ../release-assets
+          mv -n */* ../release-assets/
 
       - name: List release assets
         run: ls -lh release-assets/

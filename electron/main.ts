@@ -1,4 +1,4 @@
-import { app, BrowserWindow, session as electronSession, powerMonitor } from 'electron'
+import { app, BrowserWindow, Menu, session as electronSession, powerMonitor } from 'electron'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { dirname } from 'node:path'
@@ -133,6 +133,11 @@ function applyCsp(): void {
 }
 
 app.whenReady().then(async () => {
+  // Electron's default macOS menu binds Cmd+R to Reload, which would drop every open session.
+  if (process.platform === 'darwin') {
+    Menu.setApplicationMenu(Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }]))
+  }
+
   // Initialize storage + crypto before any IPC can touch the vault. The vault key may
   // come from the OS keychain, which is async, so nothing may run before it resolves.
   DatabaseService.init()

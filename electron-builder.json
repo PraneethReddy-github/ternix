@@ -13,6 +13,7 @@
     "**/node_modules/{better-sqlite3,node-pty,serialport,keytar}/**/*"
   ],
   "npmRebuild": true,
+  "afterPack": "scripts/adhoc-sign.cjs",
   "win": {
     "target": [
       "nsis",
@@ -26,6 +27,11 @@
       "zip"
     ],
     "icon": "resources/icon.png",
+    "artifactName": "${productName}-${version}-mac-${arch}.${ext}",
+    "category": "public.app-category.developer-tools",
+    "extendInfo": {
+      "NSLocalNetworkUsageDescription": "Ternix connects to servers and devices on your local network."
+    },
     "hardenedRuntime": true,
     "gatekeeperAssess": false,
     "entitlements": "resources/entitlements.mac.plist",
